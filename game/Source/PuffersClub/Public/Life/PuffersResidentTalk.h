@@ -1,7 +1,9 @@
 // Talking to residents. Each resident gets a persona (name, job, what they're doing right now, two traits, a
 // mood and a voice) built from their life data, and a talk provider turns the player's line into a reply.
 //
-// Providers:
+// Providers (a resident can name their own; otherwise the city-wide one is used, then written lines):
+// - Inworld for story characters and bosses (cloud, so it works on every platform). A Blueprint child of
+//   UPuffersTalkProvider made with Inworld's Unreal SDK; authored residents point at it with TalkProvider.
 // - NVIDIA ACE (on-device speech, small language model and Audio2Face) for the 1,000,000 background residents.
 //   It needs an NVIDIA RTX PC, so it's a subclass of UPuffersTalkProvider made in the Windows build with
 //   NVIDIA's ACE plugin (see Docs/NPCLife.md, "Talking: NVIDIA ACE"). Its IsAvailable() says no on a Mac or a
@@ -71,6 +73,13 @@ struct PUFFERSCLUB_API FPuffersResidentPersona
 	UPROPERTY(BlueprintReadOnly, Category = "Life|Talk")
 	int32 Seed = 0;
 
+	// The character's id in the provider (e.g. an Inworld character), from the resident's TalkCharacter.
+	UPROPERTY(BlueprintReadOnly, Category = "Life|Talk")
+	FString ProviderCharacter;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Life|Talk")
+	bool bStory = false;
+
 	// A short system prompt for a language model (ACE's on-device model or any other).
 	FString ToPrompt() const;
 };
@@ -98,10 +107,15 @@ struct PUFFERSCLUB_API FPuffersTalkSettings
 {
 	GENERATED_BODY()
 
-	// Provider class to try first, e.g. "/Game/Puffers/AI/Talk/BP_AceTalkProvider.BP_AceTalkProvider_C".
+	// City-wide provider for background residents, e.g. "/Game/Puffers/AI/Talk/BP_AceTalkProvider.BP_AceTalkProvider_C".
 	// Empty, missing or unavailable on this machine = written lines.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life|Talk")
 	FString Provider;
+
+	// Default provider for story residents (bStory) that don't name one, e.g. the Inworld provider.
+	// Unavailable (offline) = the city-wide provider, then written lines.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life|Talk")
+	FString StoryProvider;
 
 	// How many voices the provider has (ACE voice list size). Residents are spread across them.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life|Talk")

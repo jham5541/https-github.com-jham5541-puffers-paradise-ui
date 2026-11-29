@@ -120,8 +120,27 @@ Who answers is a **talk provider** (`Talk.Provider` in Life.json):
   or if the ACE provider is missing or gives up. Lines live in `Talk.Lines`, matched by activity and sector
   (most specific first) with tokens {name} {first} {job} {place} {next} {time} {mood}.
 
-Main Puffers and story characters can get their own provider later (a bigger model, hand-written dialogue)
-without changing residents.
+## Story characters and bosses: Inworld + MetaHumans
+
+Story-vital NPCs (bosses, mission givers, the Puffers when they aren't the player) are authored residents in
+`Life.json` `Residents`, with a fixed home, work and favourites, and:
+
+- `bStory: true`: never dropped from memory, keeps a body near a player even indoors, and talks through
+  `Talk.StoryProvider`.
+- `TalkProvider` (optional): their own provider class, overriding the story default.
+- `TalkCharacter`: their character id in that provider (the Inworld character's name).
+- `Body`: index into `Bodies`, pointing at a **MetaHuman** Blueprint (`PawnClass`), so bosses get a
+  hand-made MetaHuman while background residents keep crowd bodies.
+
+**Inworld** is the story provider: it runs in the cloud with long-term memory, goals and character knowledge,
+so it works on Macs as well as PCs. To hook it up: install Inworld's Unreal SDK, make `BP_InworldTalkProvider`
+(a Blueprint child of `UPuffersTalkProvider`) at `/Game/Puffers/AI/Talk/`, return "SDK ready and online" from
+`IsAvailable`, and in `Ask` send the player's line to the Inworld character named `Persona.ProviderCharacter`
+(with `Persona.ToPrompt()` as live context: where they are, what they're doing, the time), play the reply
+on the body, then call `Reply`. Offline, story characters fall back to ACE (on an RTX PC), then written lines.
+
+The order a resident's reply tries is: their own `TalkProvider`, then `StoryProvider` (story residents only),
+then `Provider` (ACE), then written lines.
 
 Named characters (story NPCs, the Puffers when they aren't the player) can go in `Residents` with a fixed
 home, work and favourites.
@@ -169,6 +188,8 @@ demand, titles/shifts/workplace fallback, the visitor index, written talk lines,
 
 ## Not done yet
 
+- Inworld isn't wired in either: `BP_InworldTalkProvider` needs Inworld's SDK and an Inworld account (steps
+  above). No story residents are authored yet; they come with the story's boss list.
 - ACE itself isn't wired in: the provider Blueprint has to be made in the Windows build with NVIDIA's plugin
   (steps above). Until then everyone answers with written lines.
 - Not compiled yet. The cloud can't build Unreal; it compiles on the M3 Mac after the 5.9 upgrade.

@@ -255,6 +255,19 @@ struct PUFFERSCLUB_API FPuffersResident
 	// Minutes (0-1439) their whole day runs later than the archetype's schedule (night shifts).
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
 	int32 ShiftMinutes = 0;
+
+	// Story characters and bosses (authored residents): who talks for them, e.g. the Inworld provider class.
+	// Empty = the city-wide provider (NVIDIA ACE where available, else written lines).
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
+	FString TalkProvider;
+
+	// The character's id in that provider (an Inworld character name), if it needs one.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
+	FString TalkCharacter;
+
+	// Story-vital: never dropped from memory, and always gets a body near a player even indoors.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
+	bool bStory = false;
 };
 
 // One stretch of a resident's day, resolved to a real place.

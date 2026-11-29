@@ -220,7 +220,10 @@ private:
 	bool IsIndoorsNow(const FResidentRuntime& R) const;
 	TArray<FVector> PlayerLocations() const;
 	FString PlaceDisplayName(FName Id) const;
-	UPuffersTalkProvider* GetTalkProvider();
+	// The provider for a resident: their own (story characters), then the story default, then the city-wide
+	// one, then written lines. Each is used only if available on this machine right now.
+	UPuffersTalkProvider* GetTalkProvider(const FPuffersResident* For = nullptr);
+	UPuffersTalkProvider* LoadProvider(const FString& ClassPath);
 
 	FPuffersLifeSettings Settings;
 	FPuffersTalkSettings Talk;
@@ -253,7 +256,10 @@ private:
 	double VisitorStartedAt = 0.0;
 
 	UPROPERTY(Transient)
-	TObjectPtr<UPuffersTalkProvider> TalkProvider;
+	TObjectPtr<UPuffersTalkProvider> TalkProvider; // last city-wide pick, for stats
+
+	UPROPERTY(Transient)
+	TMap<FString, TObjectPtr<UPuffersTalkProvider>> ProviderCache; // by class path; null = not found
 	UPROPERTY(Transient)
 	TObjectPtr<UPuffersScriptedTalkProvider> ScriptedTalk;
 	TMap<int32, FName> TalkRequests;

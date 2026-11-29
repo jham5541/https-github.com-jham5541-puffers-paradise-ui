@@ -338,6 +338,7 @@ void UPuffersLifeSubsystem::Reload()
 		TotalMinutes = FMath::Clamp(Settings.StartHour, 0.f, 23.99f) * 60.0;
 	}
 	TalkProvider = nullptr; // picked again on first use, in case the provider setting changed
+	ProviderCache.Reset();
 	bReady = true;
 	StartVisitorIndex();
 	UE_LOG(LogPuffersLife, Log, TEXT("NPC lives: %d residents in %d homes, %d jobs (%d job types), %d places, %d paths, %d spots."),
@@ -516,7 +517,7 @@ void UPuffersLifeSubsystem::TrimCache()
 	TArray<TPair<double, int32>> Droppable;
 	for (const TPair<int32, FResidentRuntime>& Pair : Active)
 	{
-		if (!Pair.Value.Body.IsValid() && Pair.Key != FollowedNumber)
+		if (!Pair.Value.Body.IsValid() && Pair.Key != FollowedNumber && !Pair.Value.Resident.bStory)
 		{
 			Droppable.Add({ Pair.Value.LastUsed, Pair.Key });
 		}
@@ -849,7 +850,7 @@ void UPuffersLifeSubsystem::UpdateBodies()
 		{
 			const bool bTooFar = Nearest > Settings.DespawnRadius;
 			// Bodies walk inside when their stretch indoors starts; once out of sight they go away.
-			const bool bGoneInside = IsIndoorsNow(*R) && Nearest > Settings.SpawnRadius * 0.5f;
+			const bool bGoneInside = IsIndoorsNow(*R) && !R->Resident.bStory && Nearest > Settings.SpawnRadius * 0.5f;
 			const bool bTalking = R->TalkUntil > GetWorld()->GetRealTimeSeconds();
 			if (!bFollowed && !bTalking && (bTooFar || bGoneInside))
 			{
@@ -886,7 +887,7 @@ void UPuffersLifeSubsystem::UpdateBodies()
 			if (R && !bWasActive && R->Plan.Moments.Num() == 0) { Active.Remove(Number); }
 			continue;
 		}
-		if (IsIndoorsNow(*R))
+		if (IsIndoorsNow(*R) && !R->Resident.bStory)
 		{
 			continue;
 		}
@@ -1196,29 +1197,52 @@ void UPuffersLifeSubsystem::UpdateFollowHud()
 // ---------------------------------------------------------------------------------------------------------
 // Talking
 
-UPuffersTalkProvider* UPuffersLifeSubsystem::GetTalkProvider()
+UPuffersTalkProvider* UPuffersLifeSubsystem::LoadProvider(const FString& ClassPath)
 {
-	if (TalkProvider)
+	if (ClassPath.IsEmpty())
 	{
-		return TalkProvider;
+		return nullptr;
 	}
-	if (!Talk.Provider.IsEmpty())
+	if (const TObjectPtr<UPuffersTalkProvider>* Cached = ProviderCache.Find(ClassPath))
 	{
-		if (UClass* Class = LoadClass<UPuffersTalkProvider>(nullptr, *Talk.Provider))
+		return *Cached;
+	}
+	UPuffersTalkProvider* Provider = nullptr;
+	if (UClass* Class = LoadClass<UPuffersTalkProvider>(nullptr, *ClassPath))
+	{
+		Provider = NewObject<UPuffersTalkProvider>(this, Class);
+		Provider->Life = this;
+	}
+	else
+	{
+		UE_LOG(LogPuffersLife, Warning, TEXT("Talk provider %s not found; falling back."), *ClassPath);
+	}
+	ProviderCache.Add(ClassPath, Provider);
+	return Provider;
+}
+
+UPuffersTalkProvider* UPuffersLifeSubsystem::GetTalkProvider(const FPuffersResident* For)
+{
+	TArray<FString, TInlineAllocator<3>> Chain;
+	if (For && !For->TalkProvider.IsEmpty())
+	{
+		Chain.Add(For->TalkProvider);
+	}
+	if (For && For->bStory && !Talk.StoryProvider.IsEmpty())
+	{
+		Chain.Add(Talk.StoryProvider);
+	}
+	Chain.Add(Talk.Provider);
+	for (const FString& Path : Chain)
+	{
+		UPuffersTalkProvider* Provider = LoadProvider(Path);
+		if (Provider && Provider->IsAvailable())
 		{
-			UPuffersTalkProvider* Candidate = NewObject<UPuffersTalkProvider>(this, Class);
-			Candidate->Life = this;
-			if (Candidate->IsAvailable())
+			if (Path == Talk.Provider)
 			{
-				TalkProvider = Candidate;
-				UE_LOG(LogPuffersLife, Log, TEXT("Residents talk through %s."), *Candidate->GetProviderName().ToString());
-				return TalkProvider;
+				TalkProvider = Provider;
 			}
-			UE_LOG(LogPuffersLife, Log, TEXT("%s isn't available on this machine; residents use written lines."), *Class->GetName());
-		}
-		else
-		{
-			UE_LOG(LogPuffersLife, Warning, TEXT("Talk provider %s not found; residents use written lines."), *Talk.Provider);
+			return Provider;
 		}
 	}
 	if (!ScriptedTalk)
@@ -1226,8 +1250,11 @@ UPuffersTalkProvider* UPuffersLifeSubsystem::GetTalkProvider()
 		ScriptedTalk = NewObject<UPuffersScriptedTalkProvider>(this);
 		ScriptedTalk->Life = this;
 	}
-	TalkProvider = ScriptedTalk;
-	return TalkProvider;
+	if (!For || For->TalkProvider.IsEmpty())
+	{
+		TalkProvider = ScriptedTalk;
+	}
+	return ScriptedTalk;
 }
 
 FName UPuffersLifeSubsystem::GetTalkProviderName() const
@@ -1271,6 +1298,8 @@ bool UPuffersLifeSubsystem::GetPersona(FName ResidentId, FPuffersResidentPersona
 		}
 	}
 	OutPersona.Voice = FMath::Abs(S.Resident.Seed) % FMath::Max(1, Talk.VoiceCount);
+	OutPersona.ProviderCharacter = S.Resident.TalkCharacter;
+	OutPersona.bStory = S.Resident.bStory;
 	return true;
 }
 
@@ -1298,7 +1327,7 @@ int32 UPuffersLifeSubsystem::TalkTo(FName ResidentId, const FString& PlayerLine,
 	}
 	const int32 RequestId = NextTalkRequest++;
 	TalkRequests.Add(RequestId, ResidentId);
-	GetTalkProvider()->Ask(RequestId, Persona, PlayerLine, Body);
+	GetTalkProvider(R ? &R->Resident : nullptr)->Ask(RequestId, Persona, PlayerLine, Body);
 	return RequestId;
 }
 

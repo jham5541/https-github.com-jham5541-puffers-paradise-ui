@@ -1113,8 +1113,9 @@
   "Zhou"
  ],
  "Talk": {
-  "_comment": "Talking to residents. Provider = a UPuffersTalkProvider class (the NVIDIA ACE one on RTX PCs). Missing or unavailable = these written lines. Tokens: {name} {first} {job} {place} {next} {time} {mood}.",
+  "_comment": "Talking to residents. Provider = city-wide UPuffersTalkProvider class (NVIDIA ACE on RTX PCs). StoryProvider = default for story residents (Inworld). A resident's own TalkProvider wins. Missing or unavailable = these written lines. Tokens: {name} {first} {job} {place} {next} {time} {mood}.",
   "Provider": "/Game/Puffers/AI/Talk/BP_AceTalkProvider.BP_AceTalkProvider_C",
+  "StoryProvider": "/Game/Puffers/AI/Talk/BP_InworldTalkProvider.BP_InworldTalkProvider_C",
   "VoiceCount": 12,
   "LingerSeconds": 8,
   "Traits": [
