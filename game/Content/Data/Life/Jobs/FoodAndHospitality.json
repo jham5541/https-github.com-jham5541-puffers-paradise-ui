@@ -1,0 +1,532 @@
+{
+ "_comment": "More jobs for NPC lives. Every file in this folder is loaded; add as many as you like. Same fields as Archetypes in Life.json. Guide: Docs/NPCLife.md.",
+ "Archetypes": [
+  {
+   "Id": "Cook",
+   "JobTitle": "Line Cook",
+   "Titles": [
+    "Line Cook",
+    "Prep Cook",
+    "Sous Chef",
+    "Head Chef",
+    "Dishwasher",
+    "Pastry Chef"
+   ],
+   "Sector": "Food and hospitality",
+   "WorkKind": "Food",
+   "Weight": 2.5,
+   "VarianceMinutes": 20,
+   "Shifts": [
+    {
+     "Name": "Lunch",
+     "StartOffset": 0,
+     "Weight": 1
+    },
+    {
+     "Name": "Dinner",
+     "StartOffset": 6,
+     "Weight": 1
+    }
+   ],
+   "Blocks": [
+    {
+     "Start": 10,
+     "End": 18,
+     "Activity": "Work",
+     "Place": "Work",
+     "Days": "All"
+    },
+    {
+     "Start": 12.4,
+     "End": 12.65,
+     "Activity": "Break",
+     "Place": "Work",
+     "Days": "All",
+     "Chance": 0.7
+    },
+    {
+     "Start": 18.5,
+     "End": 19.75,
+     "Activity": "Smoke",
+     "Place": "Lounge",
+     "Chance": 0.35
+    },
+    {
+     "Start": 20.0,
+     "End": 21.25,
+     "Activity": "Exercise",
+     "Place": "Gym",
+     "Chance": 0.25
+    },
+    {
+     "Start": 22,
+     "End": 22.75,
+     "Activity": "Eat",
+     "Place": "Food",
+     "Chance": 0.3
+    },
+    {
+     "Start": 11,
+     "End": 13,
+     "Activity": "Errand",
+     "Place": "Shop",
+     "Days": "Weekend",
+     "Chance": 0.5
+    },
+    {
+     "Start": 14,
+     "End": 17,
+     "Activity": "Wander",
+     "Place": "Park",
+     "Days": "Weekend",
+     "Chance": 0.4
+    },
+    {
+     "Start": 10,
+     "End": 11.5,
+     "Activity": "Worship",
+     "Place": "Church",
+     "Days": "Weekend",
+     "Chance": 0.12
+    },
+    {
+     "Start": 21.5,
+     "End": 1.5,
+     "Activity": "Party",
+     "Place": "Club",
+     "Days": "Weekend",
+     "Chance": 0.3
+    },
+    {
+     "Start": 19.5,
+     "End": 21.5,
+     "Activity": "Socialize",
+     "Place": "Bar",
+     "Days": "Weekend",
+     "Chance": 0.35
+    }
+   ]
+  },
+  {
+   "Id": "Server",
+   "JobTitle": "Server",
+   "Titles": [
+    "Server",
+    "Host",
+    "Busser",
+    "Food Runner",
+    "Sommelier"
+   ],
+   "Sector": "Food and hospitality",
+   "WorkKind": "Food",
+   "Weight": 2.5,
+   "VarianceMinutes": 20,
+   "Shifts": [
+    {
+     "Name": "Lunch",
+     "StartOffset": 0,
+     "Weight": 1
+    },
+    {
+     "Name": "Dinner",
+     "StartOffset": 5,
+     "Weight": 1
+    }
+   ],
+   "Blocks": [
+    {
+     "Start": 11,
+     "End": 19,
+     "Activity": "Work",
+     "Place": "Work",
+     "Days": "All"
+    },
+    {
+     "Start": 13.4,
+     "End": 13.65,
+     "Activity": "Break",
+     "Place": "Work",
+     "Days": "All",
+     "Chance": 0.7
+    },
+    {
+     "Start": 19.5,
+     "End": 20.75,
+     "Activity": "Smoke",
+     "Place": "Lounge",
+     "Chance": 0.35
+    },
+    {
+     "Start": 21.0,
+     "End": 22.25,
+     "Activity": "Exercise",
+     "Place": "Gym",
+     "Chance": 0.25
+    },
+    {
+     "Start": 23,
+     "End": 23.75,
+     "Activity": "Eat",
+     "Place": "Food",
+     "Chance": 0.3
+    },
+    {
+     "Start": 11,
+     "End": 13,
+     "Activity": "Errand",
+     "Place": "Shop",
+     "Days": "Weekend",
+     "Chance": 0.5
+    },
+    {
+     "Start": 14,
+     "End": 17,
+     "Activity": "Wander",
+     "Place": "Park",
+     "Days": "Weekend",
+     "Chance": 0.4
+    },
+    {
+     "Start": 10,
+     "End": 11.5,
+     "Activity": "Worship",
+     "Place": "Church",
+     "Days": "Weekend",
+     "Chance": 0.12
+    },
+    {
+     "Start": 21.5,
+     "End": 1.5,
+     "Activity": "Party",
+     "Place": "Club",
+     "Days": "Weekend",
+     "Chance": 0.3
+    },
+    {
+     "Start": 19.5,
+     "End": 21.5,
+     "Activity": "Socialize",
+     "Place": "Bar",
+     "Days": "Weekend",
+     "Chance": 0.35
+    }
+   ]
+  },
+  {
+   "Id": "HotelStaff",
+   "JobTitle": "Front Desk Clerk",
+   "Titles": [
+    "Front Desk Clerk",
+    "Housekeeper",
+    "Concierge",
+    "Bellhop",
+    "Night Auditor",
+    "Hotel Manager"
+   ],
+   "Sector": "Food and hospitality",
+   "WorkKind": "Hotel",
+   "Weight": 1.5,
+   "VarianceMinutes": 20,
+   "Shifts": [
+    {
+     "Name": "",
+     "StartOffset": 0,
+     "Weight": 3
+    },
+    {
+     "Name": "Swing",
+     "StartOffset": 8,
+     "Weight": 2
+    },
+    {
+     "Name": "Night",
+     "StartOffset": 16,
+     "Weight": 1
+    }
+   ],
+   "Blocks": [
+    {
+     "Start": 7,
+     "End": 15,
+     "Activity": "Work",
+     "Place": "Work",
+     "Days": "All"
+    },
+    {
+     "Start": 9.4,
+     "End": 9.65,
+     "Activity": "Break",
+     "Place": "Work",
+     "Days": "All",
+     "Chance": 0.7
+    },
+    {
+     "Start": 11.0,
+     "End": 11.75,
+     "Activity": "Eat",
+     "Place": "Food",
+     "Days": "All",
+     "Chance": 0.75
+    },
+    {
+     "Start": 15.5,
+     "End": 16.75,
+     "Activity": "Smoke",
+     "Place": "Lounge",
+     "Chance": 0.35
+    },
+    {
+     "Start": 17.0,
+     "End": 18.25,
+     "Activity": "Exercise",
+     "Place": "Gym",
+     "Chance": 0.25
+    },
+    {
+     "Start": 19,
+     "End": 19.75,
+     "Activity": "Eat",
+     "Place": "Food",
+     "Chance": 0.3
+    },
+    {
+     "Start": 11,
+     "End": 13,
+     "Activity": "Errand",
+     "Place": "Shop",
+     "Days": "Weekend",
+     "Chance": 0.5
+    },
+    {
+     "Start": 14,
+     "End": 17,
+     "Activity": "Wander",
+     "Place": "Park",
+     "Days": "Weekend",
+     "Chance": 0.4
+    },
+    {
+     "Start": 10,
+     "End": 11.5,
+     "Activity": "Worship",
+     "Place": "Church",
+     "Days": "Weekend",
+     "Chance": 0.12
+    },
+    {
+     "Start": 21.5,
+     "End": 1.5,
+     "Activity": "Party",
+     "Place": "Club",
+     "Days": "Weekend",
+     "Chance": 0.3
+    },
+    {
+     "Start": 19.5,
+     "End": 21.5,
+     "Activity": "Socialize",
+     "Place": "Bar",
+     "Days": "Weekend",
+     "Chance": 0.35
+    }
+   ]
+  },
+  {
+   "Id": "StreetVendor",
+   "JobTitle": "Street Vendor",
+   "Titles": [
+    "Street Vendor",
+    "Food Truck Cook",
+    "Hot Dog Vendor",
+    "Fruit Stand Owner"
+   ],
+   "Sector": "Food and hospitality",
+   "WorkKind": "Street",
+   "Weight": 1,
+   "VarianceMinutes": 20,
+   "Shifts": [
+    {
+     "Name": "",
+     "StartOffset": 0,
+     "Weight": 1
+    }
+   ],
+   "Blocks": [
+    {
+     "Start": 10,
+     "End": 19,
+     "Activity": "Work",
+     "Place": "Work",
+     "Days": "All"
+    },
+    {
+     "Start": 12.7,
+     "End": 12.95,
+     "Activity": "Break",
+     "Place": "Work",
+     "Days": "All",
+     "Chance": 0.7
+    },
+    {
+     "Start": 19.5,
+     "End": 20.75,
+     "Activity": "Smoke",
+     "Place": "Lounge",
+     "Chance": 0.35
+    },
+    {
+     "Start": 21.0,
+     "End": 22.25,
+     "Activity": "Exercise",
+     "Place": "Gym",
+     "Chance": 0.25
+    },
+    {
+     "Start": 23,
+     "End": 23.75,
+     "Activity": "Eat",
+     "Place": "Food",
+     "Chance": 0.3
+    },
+    {
+     "Start": 11,
+     "End": 13,
+     "Activity": "Errand",
+     "Place": "Shop",
+     "Days": "Weekend",
+     "Chance": 0.5
+    },
+    {
+     "Start": 14,
+     "End": 17,
+     "Activity": "Wander",
+     "Place": "Park",
+     "Days": "Weekend",
+     "Chance": 0.4
+    },
+    {
+     "Start": 10,
+     "End": 11.5,
+     "Activity": "Worship",
+     "Place": "Church",
+     "Days": "Weekend",
+     "Chance": 0.12
+    },
+    {
+     "Start": 21.5,
+     "End": 1.5,
+     "Activity": "Party",
+     "Place": "Club",
+     "Days": "Weekend",
+     "Chance": 0.3
+    },
+    {
+     "Start": 19.5,
+     "End": 21.5,
+     "Activity": "Socialize",
+     "Place": "Bar",
+     "Days": "Weekend",
+     "Chance": 0.35
+    }
+   ]
+  },
+  {
+   "Id": "BakeryWorker",
+   "JobTitle": "Baker",
+   "Titles": [
+    "Baker",
+    "Bakery Clerk",
+    "Donut Maker"
+   ],
+   "Sector": "Food and hospitality",
+   "WorkKind": "Food",
+   "Weight": 0.8,
+   "VarianceMinutes": 20,
+   "Shifts": [
+    {
+     "Name": "",
+     "StartOffset": 0,
+     "Weight": 1
+    }
+   ],
+   "Blocks": [
+    {
+     "Start": 4,
+     "End": 12,
+     "Activity": "Work",
+     "Place": "Work",
+     "Days": "All"
+    },
+    {
+     "Start": 6.4,
+     "End": 6.65,
+     "Activity": "Break",
+     "Place": "Work",
+     "Days": "All",
+     "Chance": 0.7
+    },
+    {
+     "Start": 12.5,
+     "End": 13.75,
+     "Activity": "Smoke",
+     "Place": "Lounge",
+     "Chance": 0.35
+    },
+    {
+     "Start": 14.0,
+     "End": 15.25,
+     "Activity": "Exercise",
+     "Place": "Gym",
+     "Chance": 0.25
+    },
+    {
+     "Start": 16,
+     "End": 16.75,
+     "Activity": "Eat",
+     "Place": "Food",
+     "Chance": 0.3
+    },
+    {
+     "Start": 11,
+     "End": 13,
+     "Activity": "Errand",
+     "Place": "Shop",
+     "Days": "Weekend",
+     "Chance": 0.5
+    },
+    {
+     "Start": 14,
+     "End": 17,
+     "Activity": "Wander",
+     "Place": "Park",
+     "Days": "Weekend",
+     "Chance": 0.4
+    },
+    {
+     "Start": 10,
+     "End": 11.5,
+     "Activity": "Worship",
+     "Place": "Church",
+     "Days": "Weekend",
+     "Chance": 0.12
+    },
+    {
+     "Start": 21.5,
+     "End": 1.5,
+     "Activity": "Party",
+     "Place": "Club",
+     "Days": "Weekend",
+     "Chance": 0.3
+    },
+    {
+     "Start": 19.5,
+     "End": 21.5,
+     "Activity": "Socialize",
+     "Place": "Bar",
+     "Days": "Weekend",
+     "Chance": 0.35
+    }
+   ]
+  }
+ ]
+}

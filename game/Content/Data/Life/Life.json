@@ -1,0 +1,1294 @@
+{
+ "_comment": "NPC lives. Guide: Docs/NPCLife.md. Population can be a million: residents are worked out from their number when needed, never stored. Hours are 0-24; End before Start runs past midnight. Later blocks win where they overlap; uncovered time is home (asleep 23-7, later for night shifts). Commutes are added automatically. More jobs live in Data/Life/Jobs/*.json (no limit).",
+ "Settings": {
+  "MinutesPerSecond": 0.5,
+  "StartHour": 8,
+  "Population": 1000000,
+  "Seed": 4207,
+  "SpawnRadius": 6000,
+  "DespawnRadius": 8000,
+  "MaxBodies": 60,
+  "WalkSpeed": 150,
+  "TravelMetersPerMinute": 80,
+  "NeighborhoodRadius": 150000,
+  "MinStayMinutes": 10,
+  "ClipFolder": "/Game/Puffers/AI/Anim/Activities",
+  "CandidatesPerTick": 600,
+  "PlanBuildsPerTick": 120,
+  "PlanCacheSize": 6000,
+  "bVisitorIndex": true
+ },
+ "Archetypes": [
+  {
+   "Id": "OfficeWorker",
+   "JobTitle": "Office worker",
+   "WorkKind": "Work",
+   "Weight": 3,
+   "VarianceMinutes": 20,
+   "Blocks": [
+    {
+     "Start": 7,
+     "End": 8,
+     "Activity": "Home",
+     "Place": "Home",
+     "Days": "Weekday"
+    },
+    {
+     "Start": 8.25,
+     "End": 8.75,
+     "Activity": "Eat",
+     "Place": "Food",
+     "Days": "Weekday",
+     "Chance": 0.6
+    },
+    {
+     "Start": 9,
+     "End": 17,
+     "Activity": "Work",
+     "Place": "Work",
+     "Days": "Weekday"
+    },
+    {
+     "Start": 12.5,
+     "End": 13.25,
+     "Activity": "Eat",
+     "Place": "Food",
+     "Days": "Weekday"
+    },
+    {
+     "Start": 15,
+     "End": 15.25,
+     "Activity": "Break",
+     "Place": "Work",
+     "Days": "Weekday",
+     "Chance": 0.7
+    },
+    {
+     "Start": 17.5,
+     "End": 18.5,
+     "Activity": "Exercise",
+     "Place": "Gym",
+     "Days": "Weekday",
+     "Chance": 0.35
+    },
+    {
+     "Start": 18,
+     "End": 19,
+     "Activity": "Shop",
+     "Place": "Shop",
+     "Chance": 0.4
+    },
+    {
+     "Start": 19.5,
+     "End": 22,
+     "Activity": "Socialize",
+     "Place": "Bar",
+     "Days": "Weekday",
+     "Chance": 0.25
+    },
+    {
+     "Start": 20,
+     "End": 23.5,
+     "Activity": "Party",
+     "Place": "Club",
+     "Days": "Weekend",
+     "Chance": 0.45
+    },
+    {
+     "Start": 11,
+     "End": 13,
+     "Activity": "Errand",
+     "Place": "Shop",
+     "Days": "Weekend",
+     "Chance": 0.6
+    },
+    {
+     "Start": 14,
+     "End": 17,
+     "Activity": "Wander",
+     "Place": "Park",
+     "Days": "Weekend",
+     "Chance": 0.5
+    },
+    {
+     "Start": 16,
+     "End": 17,
+     "Activity": "Shop",
+     "Place": "Dispensary",
+     "Days": "Weekend",
+     "Chance": 0.4
+    }
+   ],
+   "Titles": [
+    "Office Worker",
+    "Accountant",
+    "Analyst",
+    "Receptionist",
+    "Office Manager",
+    "IT Tech",
+    "Marketing Coordinator"
+   ],
+   "Sector": "Office"
+  },
+  {
+   "Id": "Barista",
+   "JobTitle": "Barista",
+   "WorkKind": "Food",
+   "Weight": 2,
+   "VarianceMinutes": 15,
+   "Blocks": [
+    {
+     "Start": 6,
+     "End": 14,
+     "Activity": "Work",
+     "Place": "Work"
+    },
+    {
+     "Start": 10,
+     "End": 10.25,
+     "Activity": "Break",
+     "Place": "Work",
+     "Chance": 0.8
+    },
+    {
+     "Start": 14.5,
+     "End": 16,
+     "Activity": "Smoke",
+     "Place": "Lounge",
+     "Chance": 0.5
+    },
+    {
+     "Start": 16,
+     "End": 18,
+     "Activity": "Wander",
+     "Place": "Park",
+     "Chance": 0.4
+    },
+    {
+     "Start": 18,
+     "End": 19,
+     "Activity": "Shop",
+     "Place": "Shop",
+     "Chance": 0.3
+    },
+    {
+     "Start": 20,
+     "End": 23,
+     "Activity": "Socialize",
+     "Place": "Bar",
+     "Days": "Weekend",
+     "Chance": 0.5
+    }
+   ],
+   "Titles": [
+    "Barista",
+    "Head Barista",
+    "Café Manager"
+   ],
+   "Sector": "Food and hospitality",
+   "Shifts": [
+    {
+     "Name": "Opening",
+     "StartOffset": 0,
+     "Weight": 2
+    },
+    {
+     "Name": "Closing",
+     "StartOffset": 7,
+     "Weight": 1
+    }
+   ]
+  },
+  {
+   "Id": "Budtender",
+   "JobTitle": "Budtender",
+   "WorkKind": "Dispensary",
+   "Weight": 2,
+   "VarianceMinutes": 15,
+   "Blocks": [
+    {
+     "Start": 9,
+     "End": 10,
+     "Activity": "Exercise",
+     "Place": "Gym",
+     "Chance": 0.4
+    },
+    {
+     "Start": 10,
+     "End": 18,
+     "Activity": "Work",
+     "Place": "Work"
+    },
+    {
+     "Start": 13.5,
+     "End": 14,
+     "Activity": "Eat",
+     "Place": "Food"
+    },
+    {
+     "Start": 18.5,
+     "End": 21,
+     "Activity": "Smoke",
+     "Place": "Lounge",
+     "Chance": 0.6
+    },
+    {
+     "Start": 21,
+     "End": 1,
+     "Activity": "Party",
+     "Place": "Club",
+     "Days": "Weekend",
+     "Chance": 0.4
+    }
+   ],
+   "Titles": [
+    "Budtender",
+    "Senior Budtender",
+    "Cannabis Consultant"
+   ],
+   "Sector": "Cannabis",
+   "Shifts": [
+    {
+     "Name": "",
+     "StartOffset": 0,
+     "Weight": 2
+    },
+    {
+     "Name": "Late",
+     "StartOffset": 5,
+     "Weight": 1
+    }
+   ]
+  },
+  {
+   "Id": "Bartender",
+   "JobTitle": "Bartender",
+   "WorkKind": "Bar",
+   "Weight": 1.5,
+   "VarianceMinutes": 20,
+   "Blocks": [
+    {
+     "Start": 23,
+     "End": 10,
+     "Activity": "Sleep",
+     "Place": "Home"
+    },
+    {
+     "Start": 11,
+     "End": 12,
+     "Activity": "Eat",
+     "Place": "Food",
+     "Chance": 0.7
+    },
+    {
+     "Start": 12,
+     "End": 15,
+     "Activity": "Errand",
+     "Place": "Shop",
+     "Chance": 0.5
+    },
+    {
+     "Start": 15,
+     "End": 16.5,
+     "Activity": "Exercise",
+     "Place": "Gym",
+     "Chance": 0.4
+    },
+    {
+     "Start": 17,
+     "End": 2.5,
+     "Activity": "Work",
+     "Place": "Work"
+    },
+    {
+     "Start": 21,
+     "End": 21.25,
+     "Activity": "Break",
+     "Place": "Work",
+     "Chance": 0.8
+    },
+    {
+     "Start": 3,
+     "End": 4,
+     "Activity": "Home",
+     "Place": "Home"
+    }
+   ],
+   "Titles": [
+    "Bartender",
+    "Barback",
+    "Bar Manager",
+    "Mixologist"
+   ],
+   "Sector": "Food and hospitality"
+  },
+  {
+   "Id": "Bouncer",
+   "JobTitle": "Club security",
+   "WorkKind": "Club",
+   "Weight": 1,
+   "VarianceMinutes": 20,
+   "Blocks": [
+    {
+     "Start": 5,
+     "End": 13,
+     "Activity": "Sleep",
+     "Place": "Home"
+    },
+    {
+     "Start": 14,
+     "End": 16,
+     "Activity": "Exercise",
+     "Place": "Gym"
+    },
+    {
+     "Start": 16.5,
+     "End": 17.5,
+     "Activity": "Eat",
+     "Place": "Food"
+    },
+    {
+     "Start": 21,
+     "End": 4.5,
+     "Activity": "Work",
+     "Place": "Work",
+     "Days": "Weekend"
+    },
+    {
+     "Start": 22,
+     "End": 3,
+     "Activity": "Work",
+     "Place": "Work",
+     "Days": "Weekday",
+     "Chance": 0.5
+    }
+   ],
+   "Titles": [
+    "Bouncer",
+    "Door Supervisor",
+    "Club Security"
+   ],
+   "Sector": "Nightlife and creative"
+  },
+  {
+   "Id": "ShopClerk",
+   "JobTitle": "Store clerk",
+   "WorkKind": "Shop",
+   "Weight": 2,
+   "VarianceMinutes": 20,
+   "Blocks": [
+    {
+     "Start": 8,
+     "End": 16,
+     "Activity": "Work",
+     "Place": "Work",
+     "Days": "Weekday"
+    },
+    {
+     "Start": 12,
+     "End": 20,
+     "Activity": "Work",
+     "Place": "Work",
+     "Days": "Weekend",
+     "Chance": 0.6
+    },
+    {
+     "Start": 12.25,
+     "End": 12.75,
+     "Activity": "Eat",
+     "Place": "Food",
+     "Days": "Weekday"
+    },
+    {
+     "Start": 16.5,
+     "End": 18,
+     "Activity": "Wander",
+     "Place": "Park",
+     "Days": "Weekday",
+     "Chance": 0.4
+    },
+    {
+     "Start": 19,
+     "End": 22,
+     "Activity": "Socialize",
+     "Place": "Bar",
+     "Chance": 0.3
+    },
+    {
+     "Start": 17,
+     "End": 18,
+     "Activity": "Shop",
+     "Place": "Dispensary",
+     "Chance": 0.3
+    }
+   ],
+   "Titles": [
+    "Shop Clerk",
+    "Shop Assistant",
+    "Assistant Manager"
+   ],
+   "Sector": "Retail and services",
+   "Shifts": [
+    {
+     "Name": "",
+     "StartOffset": 0,
+     "Weight": 2
+    },
+    {
+     "Name": "Late",
+     "StartOffset": 4,
+     "Weight": 1
+    }
+   ]
+  },
+  {
+   "Id": "GymCoach",
+   "JobTitle": "Personal trainer",
+   "WorkKind": "Gym",
+   "Weight": 1,
+   "VarianceMinutes": 10,
+   "Blocks": [
+    {
+     "Start": 5.5,
+     "End": 13,
+     "Activity": "Work",
+     "Place": "Work"
+    },
+    {
+     "Start": 13.5,
+     "End": 14.25,
+     "Activity": "Eat",
+     "Place": "Food"
+    },
+    {
+     "Start": 15,
+     "End": 18,
+     "Activity": "Home",
+     "Place": "Home"
+    },
+    {
+     "Start": 18,
+     "End": 20,
+     "Activity": "Work",
+     "Place": "Work",
+     "Days": "Weekday",
+     "Chance": 0.6
+    },
+    {
+     "Start": 20.5,
+     "End": 22,
+     "Activity": "Socialize",
+     "Place": "Lounge",
+     "Days": "Weekend",
+     "Chance": 0.5
+    }
+   ],
+   "Titles": [
+    "Personal Trainer",
+    "Yoga Instructor",
+    "Boxing Coach",
+    "Gym Front Desk"
+   ],
+   "Sector": "Health"
+  },
+  {
+   "Id": "Student",
+   "JobTitle": "Student",
+   "WorkKind": "Work",
+   "Weight": 2,
+   "VarianceMinutes": 30,
+   "Blocks": [
+    {
+     "Start": 0,
+     "End": 9,
+     "Activity": "Sleep",
+     "Place": "Home"
+    },
+    {
+     "Start": 9.5,
+     "End": 15,
+     "Activity": "Work",
+     "Place": "Work",
+     "Days": "Weekday",
+     "Chance": 0.85
+    },
+    {
+     "Start": 12,
+     "End": 13,
+     "Activity": "Eat",
+     "Place": "Food"
+    },
+    {
+     "Start": 15.5,
+     "End": 18,
+     "Activity": "Socialize",
+     "Place": "Park",
+     "Chance": 0.6
+    },
+    {
+     "Start": 18,
+     "End": 19,
+     "Activity": "Shop",
+     "Place": "Shop",
+     "Chance": 0.3
+    },
+    {
+     "Start": 21,
+     "End": 2,
+     "Activity": "Party",
+     "Place": "Club",
+     "Days": "Weekend",
+     "Chance": 0.6
+    },
+    {
+     "Start": 20,
+     "End": 23,
+     "Activity": "Smoke",
+     "Place": "Lounge",
+     "Days": "Weekday",
+     "Chance": 0.3
+    }
+   ],
+   "Titles": [
+    "Student",
+    "Grad Student",
+    "Trade School Student"
+   ],
+   "Sector": "Students and retirees"
+  },
+  {
+   "Id": "Retiree",
+   "JobTitle": "Retired",
+   "WorkKind": "Street",
+   "Weight": 1.5,
+   "VarianceMinutes": 30,
+   "Blocks": [
+    {
+     "Start": 21.5,
+     "End": 6,
+     "Activity": "Sleep",
+     "Place": "Home"
+    },
+    {
+     "Start": 7,
+     "End": 9,
+     "Activity": "Wander",
+     "Place": "Park",
+     "Chance": 0.8
+    },
+    {
+     "Start": 9.5,
+     "End": 10.5,
+     "Activity": "Eat",
+     "Place": "Food",
+     "Chance": 0.6
+    },
+    {
+     "Start": 10,
+     "End": 12,
+     "Activity": "Worship",
+     "Place": "Church",
+     "Days": "Weekend",
+     "Chance": 0.7
+    },
+    {
+     "Start": 11,
+     "End": 12.5,
+     "Activity": "Errand",
+     "Place": "Shop",
+     "Days": "Weekday",
+     "Chance": 0.7
+    },
+    {
+     "Start": 14,
+     "End": 16,
+     "Activity": "Socialize",
+     "Place": "Park",
+     "Chance": 0.6
+    }
+   ],
+   "Titles": [
+    "Retiree"
+   ],
+   "Sector": "Students and retirees"
+  },
+  {
+   "Id": "Hustler",
+   "JobTitle": "Corner hustler",
+   "WorkKind": "Street",
+   "Weight": 1,
+   "VarianceMinutes": 40,
+   "Blocks": [
+    {
+     "Start": 4,
+     "End": 12,
+     "Activity": "Sleep",
+     "Place": "Home"
+    },
+    {
+     "Start": 13,
+     "End": 14,
+     "Activity": "Eat",
+     "Place": "Food"
+    },
+    {
+     "Start": 14,
+     "End": 18,
+     "Activity": "Wander",
+     "Place": "Street"
+    },
+    {
+     "Start": 18,
+     "End": 23,
+     "Activity": "Work",
+     "Place": "Street"
+    },
+    {
+     "Start": 23,
+     "End": 3,
+     "Activity": "Party",
+     "Place": "Club",
+     "Days": "Weekend",
+     "Chance": 0.5
+    },
+    {
+     "Start": 23,
+     "End": 2,
+     "Activity": "Socialize",
+     "Place": "Lounge",
+     "Days": "Weekday",
+     "Chance": 0.5
+    }
+   ],
+   "Titles": [
+    "Hustler",
+    "Reseller",
+    "Sneaker Flipper",
+    "Street Promoter"
+   ],
+   "Sector": "Street"
+  },
+  {
+   "Id": "Drifter",
+   "JobTitle": "Drifter",
+   "WorkKind": "Street",
+   "Weight": 0.5,
+   "VarianceMinutes": 60,
+   "Blocks": [
+    {
+     "Start": 0,
+     "End": 7,
+     "Activity": "Wander",
+     "Place": "Park"
+    },
+    {
+     "Start": 7,
+     "End": 9,
+     "Activity": "Eat",
+     "Place": "Food",
+     "Chance": 0.5
+    },
+    {
+     "Start": 9,
+     "End": 13,
+     "Activity": "Wander",
+     "Place": "Street"
+    },
+    {
+     "Start": 13,
+     "End": 17,
+     "Activity": "Wander",
+     "Place": "Park"
+    },
+    {
+     "Start": 10,
+     "End": 11,
+     "Activity": "Worship",
+     "Place": "Church",
+     "Days": "Weekend",
+     "Chance": 0.5
+    },
+    {
+     "Start": 17,
+     "End": 21,
+     "Activity": "Wander",
+     "Place": "Street"
+    },
+    {
+     "Start": 21,
+     "End": 24,
+     "Activity": "Smoke",
+     "Place": "Park"
+    }
+   ],
+   "Titles": [
+    "Drifter",
+    "Busker",
+    "Can Collector"
+   ],
+   "Sector": "Street"
+  }
+ ],
+ "Residents": [],
+ "Places": [],
+ "Bodies": [],
+ "FirstNames": [
+  "Dana",
+  "Marcus",
+  "Keisha",
+  "Tony",
+  "Rosa",
+  "Andre",
+  "Lena",
+  "Jamal",
+  "Mia",
+  "Carlos",
+  "Tasha",
+  "Derek",
+  "Nina",
+  "Omar",
+  "Priya",
+  "Vince",
+  "Imani",
+  "Luis",
+  "Grace",
+  "Malik",
+  "Sofia",
+  "Trey",
+  "Hana",
+  "Reggie",
+  "Bianca",
+  "Theo",
+  "Aaliyah",
+  "Nico",
+  "Jade",
+  "Darnell",
+  "Yara",
+  "Kev",
+  "Monique",
+  "Ray",
+  "Celeste",
+  "Dre",
+  "Lucia",
+  "Shawn",
+  "Ana",
+  "Quincy",
+  "Abel",
+  "Ada",
+  "Adrian",
+  "Aisha",
+  "Alana",
+  "Alejandro",
+  "Ali",
+  "Alma",
+  "Amara",
+  "Amir",
+  "Angel",
+  "Anika",
+  "Antoine",
+  "Ari",
+  "Asha",
+  "Aubrey",
+  "August",
+  "Ava",
+  "Axel",
+  "Bea",
+  "Benji",
+  "Blake",
+  "Bo",
+  "Brielle",
+  "Bruno",
+  "Cade",
+  "Calvin",
+  "Camila",
+  "Carmen",
+  "Cassius",
+  "Cece",
+  "Chantal",
+  "Chen",
+  "Chloe",
+  "Ciara",
+  "Cleo",
+  "Cole",
+  "Cyrus",
+  "Dahlia",
+  "Dante",
+  "Darius",
+  "Dawn",
+  "Dee",
+  "Delia",
+  "Desmond",
+  "Devon",
+  "Diego",
+  "Dimitri",
+  "Dom",
+  "Ebony",
+  "Eddie",
+  "Eli",
+  "Elena",
+  "Elijah",
+  "Elise",
+  "Emeka",
+  "Enzo",
+  "Esme",
+  "Ezra",
+  "Fatima",
+  "Felix",
+  "Fern",
+  "Finn",
+  "Frankie",
+  "Gabe",
+  "Gemma",
+  "Gia",
+  "Gideon",
+  "Gus",
+  "Harlow",
+  "Hector",
+  "Hiro",
+  "Ida",
+  "Indigo",
+  "Isaac",
+  "Iris",
+  "Ivan",
+  "Jada",
+  "Jalen",
+  "Jasmine",
+  "Javier",
+  "Jo",
+  "Joel",
+  "Joy",
+  "Jude",
+  "Juno",
+  "Kai",
+  "Kali",
+  "Kamal",
+  "Kenji",
+  "Kira",
+  "Kofi",
+  "Lana",
+  "Lars",
+  "Layla",
+  "Leo",
+  "Leon",
+  "Lila",
+  "Lionel",
+  "Lola",
+  "Lorenzo",
+  "Luca",
+  "Lulu",
+  "Mabel",
+  "Mae",
+  "Mara",
+  "Marco",
+  "Mateo",
+  "Maya",
+  "Mei",
+  "Milo",
+  "Mira",
+  "Moses",
+  "Nadia",
+  "Nala",
+  "Noah",
+  "Nora",
+  "Obi",
+  "Odette",
+  "Opal",
+  "Oscar",
+  "Paz",
+  "Pearl",
+  "Pedro",
+  "Penny",
+  "Rafael",
+  "Ravi",
+  "Remy",
+  "Rhea",
+  "Rocco",
+  "Ruby",
+  "Rumi",
+  "Sade",
+  "Sage",
+  "Sami",
+  "Santi",
+  "Selena",
+  "Shay",
+  "Silas",
+  "Simone",
+  "Sol",
+  "Stella",
+  "Tariq",
+  "Tess",
+  "Tia",
+  "Toby",
+  "Uma",
+  "Valentina",
+  "Vera",
+  "Vic",
+  "Wade",
+  "Willa",
+  "Xavi",
+  "Yusuf",
+  "Zane",
+  "Zara",
+  "Zeke",
+  "Zoe"
+ ],
+ "LastNames": [
+  "Reyes",
+  "Brooks",
+  "Washington",
+  "Kim",
+  "Okafor",
+  "Nguyen",
+  "Patel",
+  "Rivera",
+  "Coleman",
+  "Jackson",
+  "Morales",
+  "Bennett",
+  "Price",
+  "Alvarez",
+  "Hughes",
+  "Banks",
+  "Ortiz",
+  "Carter",
+  "Holloway",
+  "Sanchez",
+  "Mitchell",
+  "Foster",
+  "Ramos",
+  "Grant",
+  "Lee",
+  "Moore",
+  "Diaz",
+  "Hayes",
+  "Wallace",
+  "Torres",
+  "Abara",
+  "Acosta",
+  "Adeyemi",
+  "Ahmed",
+  "Akins",
+  "Amari",
+  "Andersen",
+  "Archer",
+  "Arroyo",
+  "Baker",
+  "Barlow",
+  "Bautista",
+  "Bell",
+  "Bishop",
+  "Blackwell",
+  "Bloom",
+  "Bose",
+  "Boyd",
+  "Brandt",
+  "Bui",
+  "Burke",
+  "Caldwell",
+  "Campos",
+  "Cano",
+  "Carver",
+  "Castillo",
+  "Chang",
+  "Cho",
+  "Clay",
+  "Cohen",
+  "Cole",
+  "Conti",
+  "Cortez",
+  "Cruz",
+  "Dalton",
+  "Das",
+  "Dawson",
+  "Delgado",
+  "Diallo",
+  "Dixon",
+  "Doyle",
+  "Duarte",
+  "Dunn",
+  "Eastman",
+  "Ellis",
+  "Espinoza",
+  "Evans",
+  "Faulk",
+  "Ferreira",
+  "Fischer",
+  "Flores",
+  "Fox",
+  "Franco",
+  "Fujita",
+  "Gallo",
+  "Garza",
+  "Gill",
+  "Glover",
+  "Gomez",
+  "Graves",
+  "Guerra",
+  "Haddad",
+  "Hale",
+  "Hart",
+  "Hendrix",
+  "Herrera",
+  "Holt",
+  "Ibarra",
+  "Ingram",
+  "Ito",
+  "Jacobs",
+  "Jaffe",
+  "Jensen",
+  "Jin",
+  "Joseph",
+  "Kagame",
+  "Kane",
+  "Kaur",
+  "Keller",
+  "Khan",
+  "Knox",
+  "Kovac",
+  "Lam",
+  "Lane",
+  "Leal",
+  "Lewis",
+  "Lim",
+  "Lopez",
+  "Lowe",
+  "Lund",
+  "Mack",
+  "Malone",
+  "Marsh",
+  "Mendez",
+  "Meyer",
+  "Mills",
+  "Molina",
+  "Monroe",
+  "Mora",
+  "Nash",
+  "Navarro",
+  "Ng",
+  "Novak",
+  "Nunez",
+  "Obi",
+  "Osei",
+  "Pace",
+  "Park",
+  "Pena",
+  "Pierce",
+  "Quinn",
+  "Rahman",
+  "Rao",
+  "Reed",
+  "Rhodes",
+  "Rios",
+  "Roach",
+  "Rojas",
+  "Ross",
+  "Ruiz",
+  "Russo",
+  "Sato",
+  "Shah",
+  "Silva",
+  "Singh",
+  "Soto",
+  "Stone",
+  "Suarez",
+  "Sung",
+  "Tate",
+  "Thorne",
+  "Tran",
+  "Ueda",
+  "Vance",
+  "Vargas",
+  "Vega",
+  "Wade",
+  "Walsh",
+  "Ward",
+  "Webb",
+  "Wolfe",
+  "Wong",
+  "Wu",
+  "Yamada",
+  "Yates",
+  "Young",
+  "Zamora",
+  "Zhou"
+ ],
+ "Talk": {
+  "_comment": "Talking to residents. Provider = city-wide UPuffersTalkProvider class (NVIDIA ACE on RTX PCs). StoryProvider = default for story residents (Inworld). A resident's own TalkProvider wins. Missing or unavailable = these written lines. Tokens: {name} {first} {job} {place} {next} {time} {mood}.",
+  "Provider": "/Game/Puffers/AI/Talk/BP_AceTalkProvider.BP_AceTalkProvider_C",
+  "StoryProvider": "/Game/Puffers/AI/Talk/BP_InworldTalkProvider.BP_InworldTalkProvider_C",
+  "VoiceCount": 12,
+  "LingerSeconds": 8,
+  "Traits": [
+   "dry humour",
+   "nosy",
+   "warm",
+   "blunt",
+   "shy",
+   "a big talker",
+   "suspicious of strangers",
+   "always joking",
+   "tired of the city",
+   "proud of the neighbourhood",
+   "ambitious",
+   "laid back",
+   "gossipy",
+   "polite",
+   "superstitious",
+   "a conspiracy fan",
+   "a sneakerhead",
+   "a foodie",
+   "into fitness",
+   "a night owl"
+  ],
+  "Lines": [
+   {
+    "Activity": "Work",
+    "Lines": [
+     "Can't stop, I'm on the clock. Come back after my shift?",
+     "Busy day at {place}. You need something?",
+     "Being a {job} pays the rent. Mostly.",
+     "If my boss sees me chatting I'm done for.",
+     "After this it's {next}. Can't come soon enough."
+    ]
+   },
+   {
+    "Activity": "Work",
+    "Sector": "City services",
+    "Lines": [
+     "Keep it moving, it's a busy shift.",
+     "Stay out of trouble out there, alright?",
+     "Everybody wants something from the city. What's yours?"
+    ]
+   },
+   {
+    "Activity": "Work",
+    "Sector": "Cannabis",
+    "Lines": [
+     "Looking for something mellow or something that'll knock you flat?",
+     "Got a fresh drop in today. Ask me about it.",
+     "Be honest, first time in Puffington?"
+    ]
+   },
+   {
+    "Activity": "Work",
+    "Sector": "Food and hospitality",
+    "Lines": [
+     "Kitchen's slammed. Grab a seat and I'll find you in a minute.",
+     "Special today is whatever we've got left.",
+     "Tip your {job}, that's all I'm saying."
+    ]
+   },
+   {
+    "Activity": "Break",
+    "Lines": [
+     "Five minutes of peace. Don't ruin it.",
+     "On my break. Ask me anything except work stuff.",
+     "Breaks are the only good part of being a {job}."
+    ]
+   },
+   {
+    "Activity": "Commute",
+    "Lines": [
+     "Sorry, running late. Heading to {next}.",
+     "Walk with me if you want, I'm in a hurry.",
+     "These streets get longer every day, I swear."
+    ]
+   },
+   {
+    "Activity": "Eat",
+    "Lines": [
+     "Mouth full. Give me a sec.",
+     "Best food on the block, right here.",
+     "You eat yet? You should."
+    ]
+   },
+   {
+    "Activity": "Smoke",
+    "Lines": [
+     "Pull up a seat. It's {time} and I'm finally {mood}.",
+     "You want a hit or just company?",
+     "Best part of my day, honestly."
+    ]
+   },
+   {
+    "Activity": "Party",
+    "Lines": [
+     "It's loud in here! What?",
+     "Tonight's a good night. Don't be weird.",
+     "You see the DJ? Insane."
+    ]
+   },
+   {
+    "Activity": "Socialize",
+    "Lines": [
+     "Grab a drink, sit down. We're just talking nonsense.",
+     "You from around here? Never seen you.",
+     "Did you hear what happened downtown?"
+    ]
+   },
+   {
+    "Activity": "Exercise",
+    "Lines": [
+     "Can't... talk... last set.",
+     "Spot me and we'll talk.",
+     "Gotta stay sharp in this city."
+    ]
+   },
+   {
+    "Activity": "Shop",
+    "Lines": [
+     "Prices went up again. Every week.",
+     "Just grabbing a few things.",
+     "You know if they restocked?"
+    ]
+   },
+   {
+    "Activity": "Errand",
+    "Lines": [
+     "Got a list a mile long today.",
+     "Banks, laundry, the whole thing. Glamorous.",
+     "If you're not in a hurry, I am."
+    ]
+   },
+   {
+    "Activity": "Wander",
+    "Lines": [
+     "No plans. Just walking.",
+     "Nice day for it, right?",
+     "Sometimes you just gotta clear your head."
+    ]
+   },
+   {
+    "Activity": "Worship",
+    "Lines": [
+     "Not now, friend. Maybe after.",
+     "Peace be with you."
+    ]
+   },
+   {
+    "Activity": "Home",
+    "Lines": [
+     "You're kinda close to my door, you know.",
+     "Just got home. Long day.",
+     "Neighbourhood's changed a lot. Not all bad."
+    ]
+   },
+   {
+    "Activity": "Sleep",
+    "Lines": [
+     "Whaaat... it's {time}. Go away.",
+     "Mm. Come back tomorrow."
+    ]
+   },
+   {
+    "Activity": "Any",
+    "Lines": [
+     "Hey. I'm {first}. You need something?",
+     "Can't talk long. I'm {mood}.",
+     "Puffington, huh? Never boring.",
+     "Watch yourself around here after dark."
+    ]
+   }
+  ]
+ }
+}
