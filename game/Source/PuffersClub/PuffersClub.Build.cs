@@ -34,7 +34,10 @@ public class PuffersClub : ModuleRules
 			"RenderCore",
 			"ImageCore",
 			"ZoneGraph",
-			"Landscape"
+			"Landscape",
+			// NPC daily lives (State Tree tasks) and rig-rail cutscene shots.
+			"StateTreeModule",
+			"CinematicCamera"
 		});
 	}
 }
