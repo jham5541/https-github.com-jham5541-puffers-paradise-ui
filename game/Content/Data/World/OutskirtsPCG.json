@@ -1,0 +1,66 @@
+{
+  "_comment": "PCG biomes for the outskirts. Scripts/world/build_outskirts_pcg.py makes one PCG graph per biome (/Game/Puffers/PCG/PCG_Outskirts_<Biome>) and a PCG volume over every outskirts world zone, matched by ZoneMatch keywords against the zone's ZoneId or map name. Meshes are soft paths; any that don't exist are skipped and listed in the log so they can be filled from Fab. Lots, roads and player builds are kept clear with the ExcludeTag on their actors. Density is points per m² before the render tier's PCGDensityScale.",
+  "GraphFolder": "/Game/Puffers/PCG",
+  "ExcludeTag": "PCG_Exclude",
+  "Biomes": [
+    {
+      "Id": "Desert",
+      "ZoneMatch": ["desert", "artemus", "frontier", "quarry", "rocky_sand"],
+      "Wind": "Desert",
+      "Layers": [
+        { "Name": "Rocks",  "Density": 0.004, "Scale": [0.6, 2.5], "MaxSlope": 60, "Meshes": ["/Game/ARTEMUS_DesertCliffs/Meshes/SM_Rock_01", "/Game/ROCKY_SAND_PACK/Meshes/SM_Rock_A"] },
+        { "Name": "Shrubs", "Density": 0.02,  "Scale": [0.7, 1.4], "MaxSlope": 30, "Meshes": [] },
+        { "Name": "Cactus", "Density": 0.002, "Scale": [0.8, 1.3], "MaxSlope": 20, "Meshes": [] }
+      ]
+    },
+    {
+      "Id": "Hills",
+      "ZoneMatch": ["iceland", "hills", "mountain", "heights"],
+      "Wind": "Windy",
+      "Layers": [
+        { "Name": "Trees",  "Density": 0.006, "Scale": [0.8, 1.3], "MaxSlope": 35, "Meshes": [] },
+        { "Name": "Rocks",  "Density": 0.003, "Scale": [0.5, 2.0], "MaxSlope": 70, "Meshes": [] },
+        { "Name": "Grass",  "Density": 0.3,   "Scale": [0.8, 1.2], "MaxSlope": 40, "Meshes": [] }
+      ]
+    },
+    {
+      "Id": "Coast",
+      "ZoneMatch": ["coastal", "beach", "coast", "harbor", "ship"],
+      "Wind": "Coastal",
+      "Layers": [
+        { "Name": "Palms",     "Density": 0.002, "Scale": [0.9, 1.3], "MaxSlope": 15, "Meshes": [] },
+        { "Name": "DuneGrass", "Density": 0.15,  "Scale": [0.7, 1.2], "MaxSlope": 30, "Meshes": [] },
+        { "Name": "Driftwood", "Density": 0.001, "Scale": [0.8, 1.5], "MaxSlope": 20, "Meshes": [] }
+      ]
+    },
+    {
+      "Id": "Woods",
+      "ZoneMatch": ["cabin", "woods", "rural", "forest"],
+      "Wind": "Breezy",
+      "Layers": [
+        { "Name": "Trees",  "Density": 0.012, "Scale": [0.8, 1.4], "MaxSlope": 35, "Meshes": [] },
+        { "Name": "Bushes", "Density": 0.03,  "Scale": [0.7, 1.3], "MaxSlope": 35, "Meshes": [] },
+        { "Name": "Grass",  "Density": 0.4,   "Scale": [0.8, 1.2], "MaxSlope": 40, "Meshes": [] }
+      ]
+    },
+    {
+      "Id": "Wastes",
+      "ZoneMatch": ["oldwest", "old_west", "postapocalyptic", "industrial", "wastes"],
+      "Wind": "Desert",
+      "Layers": [
+        { "Name": "DeadTrees", "Density": 0.002, "Scale": [0.8, 1.3], "MaxSlope": 30, "Meshes": [] },
+        { "Name": "Debris",    "Density": 0.006, "Scale": [0.6, 1.4], "MaxSlope": 25, "Meshes": [] },
+        { "Name": "DryGrass",  "Density": 0.1,   "Scale": [0.7, 1.2], "MaxSlope": 35, "Meshes": [] }
+      ]
+    },
+    {
+      "Id": "Park",
+      "ZoneMatch": ["park", "campus", "megaplant", "garden"],
+      "Wind": "Breezy",
+      "Layers": [
+        { "Name": "Trees", "Density": 0.004, "Scale": [0.9, 1.2], "MaxSlope": 20, "Meshes": ["/Game/Megaplant_Library/Yoshino_Cherry/SM_Yoshino_Cherry_01"] },
+        { "Name": "Grass", "Density": 0.5,   "Scale": [0.8, 1.2], "MaxSlope": 30, "Meshes": [] }
+      ]
+    }
+  ]
+}

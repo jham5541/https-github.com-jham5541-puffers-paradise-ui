@@ -1,0 +1,114 @@
+{
+  "_comment": "Render tiers. UPuffersRenderTierSubsystem picks one at startup from the GPU, memory and ray tracing support, then applies Scalability and the CVars below (priority SetByGameOverride, so -ExecCmds and the console still win). Override with 'puffers.Render.Tier 0-3' or 'puffers.Render.Tier auto'. Tier 0 is the Intel Mac (Iris) fallback.",
+  "Tiers": [
+    {
+      "Tier": 0,
+      "Name": "Low (integrated GPU, e.g. Intel Iris)",
+      "Scalability": 0,
+      "NaniteFoliage": false,
+      "DynamicWind": false,
+      "GaussianSplats": false,
+      "AmbientFill": true,
+      "PCGDensityScale": 0.25,
+      "FoliageDensityScale": 0.25,
+      "CVars": {
+        "r.DynamicGlobalIlluminationMethod": "0",
+        "r.ReflectionMethod": "2",
+        "r.Shadow.Virtual.Enable": "0",
+        "r.Lumen.HardwareRayTracing": "0",
+        "r.RayTracing.Shadows": "0",
+        "r.MegaLights.Enable": "0",
+        "r.Nanite.MaxPixelsPerEdge": "2",
+        "r.VolumetricFog": "0",
+        "r.ScreenPercentage": "60",
+        "foliage.DensityScale": "0.25",
+        "grass.DensityScale": "0.25",
+        "t.MaxFPS": "30"
+      }
+    },
+    {
+      "Tier": 1,
+      "Name": "Medium (Apple Silicon / GPU without ray tracing)",
+      "Scalability": 2,
+      "NaniteFoliage": true,
+      "DynamicWind": true,
+      "GaussianSplats": true,
+      "AmbientFill": false,
+      "PCGDensityScale": 0.6,
+      "FoliageDensityScale": 0.6,
+      "CVars": {
+        "r.DynamicGlobalIlluminationMethod": "1",
+        "r.ReflectionMethod": "1",
+        "r.Shadow.Virtual.Enable": "1",
+        "r.Lumen.HardwareRayTracing": "0",
+        "r.Lumen.ScreenProbeGather.ScreenTraces": "1",
+        "r.RayTracing.Shadows": "0",
+        "r.MegaLights.Enable": "0",
+        "r.ScreenPercentage": "75",
+        "foliage.DensityScale": "0.6",
+        "grass.DensityScale": "0.6",
+        "t.MaxFPS": "60"
+      }
+    },
+    {
+      "Tier": 2,
+      "Name": "High (RTX / RX 6000+ with 8 GB VRAM)",
+      "Scalability": 3,
+      "NaniteFoliage": true,
+      "DynamicWind": true,
+      "GaussianSplats": true,
+      "AmbientFill": false,
+      "PCGDensityScale": 1.0,
+      "FoliageDensityScale": 1.0,
+      "CVars": {
+        "r.DynamicGlobalIlluminationMethod": "1",
+        "r.ReflectionMethod": "1",
+        "r.Shadow.Virtual.Enable": "1",
+        "r.Lumen.HardwareRayTracing": "1",
+        "r.Lumen.HardwareRayTracing.LightingMode": "0",
+        "r.RayTracing.Shadows": "0",
+        "r.MegaLights.Enable": "0",
+        "r.ScreenPercentage": "100",
+        "foliage.DensityScale": "1",
+        "grass.DensityScale": "1",
+        "t.MaxFPS": "0"
+      }
+    },
+    {
+      "Tier": 3,
+      "Name": "Ultra (RTX 4080+ / 12 GB+ VRAM)",
+      "Scalability": 4,
+      "NaniteFoliage": true,
+      "DynamicWind": true,
+      "GaussianSplats": true,
+      "AmbientFill": false,
+      "PCGDensityScale": 1.0,
+      "FoliageDensityScale": 1.0,
+      "CVars": {
+        "r.DynamicGlobalIlluminationMethod": "1",
+        "r.ReflectionMethod": "1",
+        "r.Shadow.Virtual.Enable": "1",
+        "r.Lumen.HardwareRayTracing": "1",
+        "r.Lumen.HardwareRayTracing.LightingMode": "2",
+        "r.Lumen.Reflections.HardwareRayTracing.Translucent.Refraction.EnableForProject": "1",
+        "r.RayTracing.Shadows": "1",
+        "r.MegaLights.Enable": "1",
+        "r.ScreenPercentage": "100",
+        "foliage.DensityScale": "1",
+        "grass.DensityScale": "1",
+        "t.MaxFPS": "0"
+      }
+    }
+  ],
+  "Rules": {
+    "_comment": "Hardware -> tier. First matching rule wins, top to bottom.",
+    "IntelGpuIsLow": true,
+    "LowIfRamGBBelow": 12,
+    "LowIfNoSM6": true,
+    "AppleSiliconTier": 1,
+    "NoRayTracingTier": 1,
+    "UltraMinVramGB": 12,
+    "UltraMinRamGB": 32,
+    "HighMinVramGB": 8
+  }
+}

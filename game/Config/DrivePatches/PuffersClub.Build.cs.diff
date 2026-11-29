@@ -1,0 +1,2 @@
+-			"OnlineSubsystem", "OnlineSubsystemUtils", "AssetRegistry", "RenderCore"
++			"OnlineSubsystem", "OnlineSubsystemUtils", "AssetRegistry", "RenderCore", "RHI"

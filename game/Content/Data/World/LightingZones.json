@@ -1,0 +1,27 @@
+{
+  "_comment": "Ambient lighting volumes (APuffersLightingZone). Each preset sets post-process lighting for the space inside the box on every tier. FillIntensity (candela) is a soft, shadowless fill light that only switches on in render tiers without dynamic GI (the Intel Mac), so interiors aren't black there. SkylightLeaking lets a little sky light into interiors under Lumen.",
+  "Presets": [
+    { "Id": "Apartment",      "ExposureBias": 0.5,  "SkylightLeaking": 0.05, "IndirectIntensity": 1.2, "WhiteTemp": 5200, "AOIntensity": 0.6, "LumenSceneQuality": 1.5, "LumenGatherQuality": 1.5, "FillIntensity": 40,  "FillColor": [1.0, 0.92, 0.82] },
+    { "Id": "Shop",           "ExposureBias": 0.3,  "SkylightLeaking": 0.05, "IndirectIntensity": 1.1, "WhiteTemp": 5600, "AOIntensity": 0.5, "LumenSceneQuality": 1.5, "LumenGatherQuality": 1.5, "FillIntensity": 60,  "FillColor": [1.0, 0.97, 0.92] },
+    { "Id": "Dispensary",     "ExposureBias": 0.4,  "SkylightLeaking": 0.04, "IndirectIntensity": 1.2, "WhiteTemp": 6000, "AOIntensity": 0.5, "LumenSceneQuality": 1.5, "LumenGatherQuality": 1.5, "FillIntensity": 60,  "FillColor": [0.92, 1.0, 0.9] },
+    { "Id": "Lounge",         "ExposureBias": 0.8,  "SkylightLeaking": 0.02, "IndirectIntensity": 1.0, "WhiteTemp": 4200, "AOIntensity": 0.8, "LumenSceneQuality": 2.0, "LumenGatherQuality": 2.0, "FillIntensity": 25,  "FillColor": [1.0, 0.8, 0.65] },
+    { "Id": "Club",           "ExposureBias": 1.0,  "SkylightLeaking": 0.0,  "IndirectIntensity": 1.3, "WhiteTemp": 6500, "AOIntensity": 0.7, "LumenSceneQuality": 2.0, "LumenGatherQuality": 2.0, "FillIntensity": 20,  "FillColor": [0.9, 0.6, 1.0] },
+    { "Id": "Warehouse",      "ExposureBias": 0.6,  "SkylightLeaking": 0.08, "IndirectIntensity": 1.0, "WhiteTemp": 5000, "AOIntensity": 0.8, "LumenSceneQuality": 1.0, "LumenGatherQuality": 1.0, "FillIntensity": 50,  "FillColor": [1.0, 0.95, 0.85] },
+    { "Id": "Prison",         "ExposureBias": 0.2,  "SkylightLeaking": 0.06, "IndirectIntensity": 1.0, "WhiteTemp": 6800, "AOIntensity": 0.9, "LumenSceneQuality": 1.0, "LumenGatherQuality": 1.0, "FillIntensity": 70,  "FillColor": [0.9, 0.95, 1.0] },
+    { "Id": "Subway",         "ExposureBias": 0.5,  "SkylightLeaking": 0.0,  "IndirectIntensity": 1.2, "WhiteTemp": 5800, "AOIntensity": 0.9, "LumenSceneQuality": 1.0, "LumenGatherQuality": 1.0, "FillIntensity": 60,  "FillColor": [0.95, 1.0, 0.9] },
+    { "Id": "Lobby",          "ExposureBias": 0.3,  "SkylightLeaking": 0.1,  "IndirectIntensity": 1.1, "WhiteTemp": 5400, "AOIntensity": 0.5, "LumenSceneQuality": 1.0, "LumenGatherQuality": 1.0, "FillIntensity": 80,  "FillColor": [1.0, 0.95, 0.88] },
+    { "Id": "StreetNight",    "ExposureBias": 0.0,  "SkylightLeaking": 0.0,  "IndirectIntensity": 1.0, "WhiteTemp": 6500, "AOIntensity": 0.5, "LumenSceneQuality": 1.0, "LumenGatherQuality": 1.0, "FillIntensity": 0,   "FillColor": [1.0, 1.0, 1.0] }
+  ],
+  "_autoPlace": "Scripts/world/place_lighting_zones.py matches interior level and actor names to presets with these keywords (first match wins).",
+  "Keywords": {
+    "Apartment": ["apartment", "deko", "loft", "bedroom", "1bd", "2bd", "3bd"],
+    "Dispensary": ["dispensary", "budtender"],
+    "Club": ["pinkhaze", "pink_haze", "club", "dance"],
+    "Lounge": ["cigar", "lounge", "tropical"],
+    "Warehouse": ["warehouse", "storage", "garage"],
+    "Prison": ["prison", "jail", "pen_", "penitentiary", "cell"],
+    "Subway": ["subway", "station", "tunnel", "backrooms"],
+    "Lobby": ["lobby", "hallway", "elevator"],
+    "Shop": ["shop", "store", "restaurant", "gym", "dealer", "office", "detective"]
+  }
+}
