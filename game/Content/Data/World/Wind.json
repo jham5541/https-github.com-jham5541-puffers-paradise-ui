@@ -1,0 +1,13 @@
+{
+  "_comment": "Global wind for UPuffersWindSubsystem. Speeds in m/s. Gust is a 0-1 envelope; final speed = BaseSpeed * (1 + GustStrength * gust). DirectionWander swings the base direction by up to that many degrees. FoliageAmplitude feeds Dynamic Wind's Wind Amplitude and the WPO fallback. 'puffers.Wind.Preset <Id> [blendSeconds]' switches presets.",
+  "DefaultPreset": "Breezy",
+  "BaseDirectionDegrees": 225,
+  "Presets": [
+    { "Id": "Calm",    "BaseSpeed": 1.0,  "GustStrength": 0.2, "GustPeriod": 14.0, "DirectionWander": 10, "FoliageAmplitude": 0.3 },
+    { "Id": "Breezy",  "BaseSpeed": 4.0,  "GustStrength": 0.5, "GustPeriod": 9.0,  "DirectionWander": 15, "FoliageAmplitude": 0.8 },
+    { "Id": "Windy",   "BaseSpeed": 9.0,  "GustStrength": 0.7, "GustPeriod": 6.0,  "DirectionWander": 20, "FoliageAmplitude": 1.3 },
+    { "Id": "Storm",   "BaseSpeed": 18.0, "GustStrength": 0.9, "GustPeriod": 4.0,  "DirectionWander": 30, "FoliageAmplitude": 2.2 },
+    { "Id": "Coastal", "BaseSpeed": 7.0,  "GustStrength": 0.4, "GustPeriod": 11.0, "DirectionWander": 8,  "FoliageAmplitude": 1.1 },
+    { "Id": "Desert",  "BaseSpeed": 6.0,  "GustStrength": 0.8, "GustPeriod": 5.0,  "DirectionWander": 25, "FoliageAmplitude": 0.9 }
+  ]
+}
