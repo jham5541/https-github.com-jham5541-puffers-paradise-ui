@@ -1,0 +1,707 @@
+{
+ "_doc": "Written by Scripts/water/make_bathymetry.py from bathymetry.py. depthM null = not in that body. Puffers.Water.GoldenParity checks FPuffersBathymetryRules against these.",
+ "samples": [
+  {
+   "body": "Ocean",
+   "x": 14200.0,
+   "y": 1400.0,
+   "depthM": 10.546
+  },
+  {
+   "body": "Ocean",
+   "x": 21200.0,
+   "y": 11400.0,
+   "depthM": 79.0577
+  },
+  {
+   "body": "Ocean",
+   "x": 18900.0,
+   "y": 5000.0,
+   "depthM": 18.9986
+  },
+  {
+   "body": "Ocean",
+   "x": 18800.0,
+   "y": 13600.0,
+   "depthM": 142.3564
+  },
+  {
+   "body": "Ocean",
+   "x": 16900.0,
+   "y": 13100.0,
+   "depthM": 26.8078
+  },
+  {
+   "body": "Ocean",
+   "x": 18600.0,
+   "y": 6400.0,
+   "depthM": 5.0886
+  },
+  {
+   "body": "Ocean",
+   "x": 21250.0,
+   "y": 9800.0,
+   "depthM": 55.6378
+  },
+  {
+   "body": "Ocean",
+   "x": 20400.0,
+   "y": 3000.0,
+   "depthM": 119.9054
+  },
+  {
+   "body": "Ocean",
+   "x": 10000.0,
+   "y": 8000.0,
+   "depthM": null
+  },
+  {
+   "body": "HillsReservoir",
+   "x": 4800.0,
+   "y": 2200.0,
+   "depthM": 16.3046
+  },
+  {
+   "body": "HillsReservoir",
+   "x": 5200.0,
+   "y": 2600.0,
+   "depthM": 25.9714
+  },
+  {
+   "body": "HillsReservoir",
+   "x": 5950.0,
+   "y": 2350.0,
+   "depthM": 29.5683
+  },
+  {
+   "body": "HillsReservoir",
+   "x": 5951.356,
+   "y": 1716.015,
+   "depthM": 0.911
+  },
+  {
+   "body": "HillsReservoir",
+   "x": 5033.074,
+   "y": 2001.423,
+   "depthM": 10.9338
+  },
+  {
+   "body": "HillsReservoir",
+   "x": 6195.907,
+   "y": 2654.447,
+   "depthM": 20.1316
+  },
+  {
+   "body": "HillsReservoir",
+   "x": 5403.243,
+   "y": 1722.908,
+   "depthM": 2.5091
+  },
+  {
+   "body": "HillsReservoir",
+   "x": 4890.968,
+   "y": 2407.712,
+   "depthM": 27.5772
+  },
+  {
+   "body": "HillsReservoir",
+   "x": 10000.0,
+   "y": 8000.0,
+   "depthM": null
+  },
+  {
+   "body": "RanchLake",
+   "x": 2400.0,
+   "y": 10300.0,
+   "depthM": 17.4124
+  },
+  {
+   "body": "RanchLake",
+   "x": 2394.85,
+   "y": 10240.447,
+   "depthM": 20.7187
+  },
+  {
+   "body": "RanchLake",
+   "x": 1836.573,
+   "y": 10280.339,
+   "depthM": 11.7512
+  },
+  {
+   "body": "RanchLake",
+   "x": 2597.565,
+   "y": 10378.325,
+   "depthM": 6.4381
+  },
+  {
+   "body": "RanchLake",
+   "x": 1992.326,
+   "y": 9889.932,
+   "depthM": 5.291
+  },
+  {
+   "body": "RanchLake",
+   "x": 2794.377,
+   "y": 10052.935,
+   "depthM": 1.6812
+  },
+  {
+   "body": "RanchLake",
+   "x": 2651.743,
+   "y": 10293.353,
+   "depthM": 7.535
+  },
+  {
+   "body": "RanchLake",
+   "x": 2599.267,
+   "y": 10406.759,
+   "depthM": 5.4187
+  },
+  {
+   "body": "RanchLake",
+   "x": 10000.0,
+   "y": 8000.0,
+   "depthM": null
+  },
+  {
+   "body": "PuffingtonRiver",
+   "x": 7450.0,
+   "y": 8050.0,
+   "depthM": 4.23
+  },
+  {
+   "body": "PuffingtonRiver",
+   "x": 7424.846,
+   "y": 5786.695,
+   "depthM": 3.5577
+  },
+  {
+   "body": "PuffingtonRiver",
+   "x": 8459.557,
+   "y": 4006.81,
+   "depthM": 2.9337
+  },
+  {
+   "body": "PuffingtonRiver",
+   "x": 7285.088,
+   "y": 9568.552,
+   "depthM": 3.2585
+  },
+  {
+   "body": "PuffingtonRiver",
+   "x": 7029.851,
+   "y": 10991.008,
+   "depthM": 5.166
+  },
+  {
+   "body": "PuffingtonRiver",
+   "x": 7290.036,
+   "y": 6630.17,
+   "depthM": 4.1937
+  },
+  {
+   "body": "PuffingtonRiver",
+   "x": 7179.953,
+   "y": 11599.183,
+   "depthM": 5.0914
+  },
+  {
+   "body": "PuffingtonRiver",
+   "x": 7184.582,
+   "y": 9624.32,
+   "depthM": 5.2833
+  },
+  {
+   "body": "PuffingtonRiver",
+   "x": 10000.0,
+   "y": 8000.0,
+   "depthM": null
+  },
+  {
+   "body": "CabinWoodsPond",
+   "x": 4167.473,
+   "y": 1198.65,
+   "depthM": 0.4302
+  },
+  {
+   "body": "CabinWoodsPond",
+   "x": 4168.561,
+   "y": 1170.277,
+   "depthM": 2.5689
+  },
+  {
+   "body": "CabinWoodsPond",
+   "x": 4165.708,
+   "y": 1105.877,
+   "depthM": 1.0525
+  },
+  {
+   "body": "CabinWoodsPond",
+   "x": 4252.262,
+   "y": 1158.525,
+   "depthM": 1.0582
+  },
+  {
+   "body": "CabinWoodsPond",
+   "x": 4196.721,
+   "y": 1184.154,
+   "depthM": 2.9532
+  },
+  {
+   "body": "CabinWoodsPond",
+   "x": 4236.9,
+   "y": 1112.849,
+   "depthM": 1.1602
+  },
+  {
+   "body": "CabinWoodsPond",
+   "x": 4151.632,
+   "y": 1141.726,
+   "depthM": 1.2165
+  },
+  {
+   "body": "CabinWoodsPond",
+   "x": 4190.829,
+   "y": 1146.043,
+   "depthM": 3.4185
+  },
+  {
+   "body": "CabinWoodsPond",
+   "x": 10000.0,
+   "y": 8000.0,
+   "depthM": null
+  },
+  {
+   "body": "HillsEstatesPond",
+   "x": 12118.326,
+   "y": 2113.869,
+   "depthM": 1.733
+  },
+  {
+   "body": "HillsEstatesPond",
+   "x": 12092.21,
+   "y": 2087.144,
+   "depthM": 2.9024
+  },
+  {
+   "body": "HillsEstatesPond",
+   "x": 12128.934,
+   "y": 2079.893,
+   "depthM": 0.9821
+  },
+  {
+   "body": "HillsEstatesPond",
+   "x": 12075.217,
+   "y": 2095.889,
+   "depthM": 1.5562
+  },
+  {
+   "body": "HillsEstatesPond",
+   "x": 12093.751,
+   "y": 2082.284,
+   "depthM": 2.4201
+  },
+  {
+   "body": "HillsEstatesPond",
+   "x": 12079.985,
+   "y": 2133.861,
+   "depthM": 0.1066
+  },
+  {
+   "body": "HillsEstatesPond",
+   "x": 12095.45,
+   "y": 2128.908,
+   "depthM": 1.2107
+  },
+  {
+   "body": "HillsEstatesPond",
+   "x": 12104.026,
+   "y": 2064.047,
+   "depthM": 0.7977
+  },
+  {
+   "body": "HillsEstatesPond",
+   "x": 10000.0,
+   "y": 8000.0,
+   "depthM": null
+  },
+  {
+   "body": "UniversityPond",
+   "x": 11324.409,
+   "y": 5326.642,
+   "depthM": 0.3185
+  },
+  {
+   "body": "UniversityPond",
+   "x": 11298.995,
+   "y": 5329.962,
+   "depthM": 1.6069
+  },
+  {
+   "body": "UniversityPond",
+   "x": 11293.073,
+   "y": 5319.104,
+   "depthM": 0.6065
+  },
+  {
+   "body": "UniversityPond",
+   "x": 11283.564,
+   "y": 5369.885,
+   "depthM": 1.1555
+  },
+  {
+   "body": "UniversityPond",
+   "x": 11296.851,
+   "y": 5344.611,
+   "depthM": 3.24
+  },
+  {
+   "body": "UniversityPond",
+   "x": 11303.904,
+   "y": 5365.289,
+   "depthM": 2.2458
+  },
+  {
+   "body": "UniversityPond",
+   "x": 11275.836,
+   "y": 5335.77,
+   "depthM": 1.2011
+  },
+  {
+   "body": "UniversityPond",
+   "x": 11332.81,
+   "y": 5355.543,
+   "depthM": 0.3588
+  },
+  {
+   "body": "UniversityPond",
+   "x": 10000.0,
+   "y": 8000.0,
+   "depthM": null
+  },
+  {
+   "body": "DesertOasis",
+   "x": 3604.22,
+   "y": 6024.798,
+   "depthM": 2.9055
+  },
+  {
+   "body": "DesertOasis",
+   "x": 3555.717,
+   "y": 6008.418,
+   "depthM": 1.1649
+  },
+  {
+   "body": "DesertOasis",
+   "x": 3600.285,
+   "y": 6035.272,
+   "depthM": 1.4634
+  },
+  {
+   "body": "DesertOasis",
+   "x": 3609.504,
+   "y": 6017.521,
+   "depthM": 3.5748
+  },
+  {
+   "body": "DesertOasis",
+   "x": 3573.52,
+   "y": 5961.989,
+   "depthM": 0.8333
+  },
+  {
+   "body": "DesertOasis",
+   "x": 3639.029,
+   "y": 5974.622,
+   "depthM": 0.86
+  },
+  {
+   "body": "DesertOasis",
+   "x": 3609.452,
+   "y": 6011.938,
+   "depthM": 3.6491
+  },
+  {
+   "body": "DesertOasis",
+   "x": 3591.922,
+   "y": 6008.367,
+   "depthM": 3.4492
+  },
+  {
+   "body": "DesertOasis",
+   "x": 10000.0,
+   "y": 8000.0,
+   "depthM": null
+  },
+  {
+   "body": "OldTownPond",
+   "x": 4102.05,
+   "y": 9239.124,
+   "depthM": 1.1252
+  },
+  {
+   "body": "OldTownPond",
+   "x": 4073.383,
+   "y": 9219.457,
+   "depthM": 1.4243
+  },
+  {
+   "body": "OldTownPond",
+   "x": 4076.482,
+   "y": 9190.621,
+   "depthM": 2.1593
+  },
+  {
+   "body": "OldTownPond",
+   "x": 4115.452,
+   "y": 9182.0,
+   "depthM": 2.4756
+  },
+  {
+   "body": "OldTownPond",
+   "x": 4083.456,
+   "y": 9222.668,
+   "depthM": 1.9456
+  },
+  {
+   "body": "OldTownPond",
+   "x": 4061.529,
+   "y": 9196.246,
+   "depthM": 1.2903
+  },
+  {
+   "body": "OldTownPond",
+   "x": 4078.868,
+   "y": 9238.993,
+   "depthM": 0.1646
+  },
+  {
+   "body": "OldTownPond",
+   "x": 4088.257,
+   "y": 9169.197,
+   "depthM": 1.3687
+  },
+  {
+   "body": "OldTownPond",
+   "x": 10000.0,
+   "y": 8000.0,
+   "depthM": null
+  },
+  {
+   "body": "RanchStockPond",
+   "x": 923.362,
+   "y": 9014.248,
+   "depthM": 1.0965
+  },
+  {
+   "body": "RanchStockPond",
+   "x": 922.197,
+   "y": 8985.957,
+   "depthM": 1.1527
+  },
+  {
+   "body": "RanchStockPond",
+   "x": 911.437,
+   "y": 9030.725,
+   "depthM": 0.452
+  },
+  {
+   "body": "RanchStockPond",
+   "x": 872.493,
+   "y": 9003.726,
+   "depthM": 1.2865
+  },
+  {
+   "body": "RanchStockPond",
+   "x": 884.064,
+   "y": 9007.338,
+   "depthM": 1.8047
+  },
+  {
+   "body": "RanchStockPond",
+   "x": 915.233,
+   "y": 8979.252,
+   "depthM": 1.2031
+  },
+  {
+   "body": "RanchStockPond",
+   "x": 909.397,
+   "y": 8983.479,
+   "depthM": 1.712
+  },
+  {
+   "body": "RanchStockPond",
+   "x": 899.197,
+   "y": 9028.374,
+   "depthM": 0.957
+  },
+  {
+   "body": "RanchStockPond",
+   "x": 10000.0,
+   "y": 8000.0,
+   "depthM": null
+  },
+  {
+   "body": "SouthsideParkPond",
+   "x": 5991.593,
+   "y": 12975.435,
+   "depthM": 3.511
+  },
+  {
+   "body": "SouthsideParkPond",
+   "x": 6015.082,
+   "y": 12973.815,
+   "depthM": 2.7592
+  },
+  {
+   "body": "SouthsideParkPond",
+   "x": 6026.535,
+   "y": 13005.685,
+   "depthM": 3.3187
+  },
+  {
+   "body": "SouthsideParkPond",
+   "x": 5992.046,
+   "y": 12946.064,
+   "depthM": 0.1212
+  },
+  {
+   "body": "SouthsideParkPond",
+   "x": 6044.432,
+   "y": 13005.015,
+   "depthM": 1.2224
+  },
+  {
+   "body": "SouthsideParkPond",
+   "x": 6036.805,
+   "y": 13009.076,
+   "depthM": 1.8457
+  },
+  {
+   "body": "SouthsideParkPond",
+   "x": 5978.908,
+   "y": 13043.888,
+   "depthM": 1.1265
+  },
+  {
+   "body": "SouthsideParkPond",
+   "x": 6032.573,
+   "y": 13039.677,
+   "depthM": 0.8189
+  },
+  {
+   "body": "SouthsideParkPond",
+   "x": 10000.0,
+   "y": 8000.0,
+   "depthM": null
+  },
+  {
+   "body": "FoothillsPond",
+   "x": 13231.914,
+   "y": 4476.806,
+   "depthM": 0.1661
+  },
+  {
+   "body": "FoothillsPond",
+   "x": 13179.962,
+   "y": 4468.223,
+   "depthM": 0.436
+  },
+  {
+   "body": "FoothillsPond",
+   "x": 13222.409,
+   "y": 4530.731,
+   "depthM": 0.4
+  },
+  {
+   "body": "FoothillsPond",
+   "x": 13192.51,
+   "y": 4509.653,
+   "depthM": 3.1412
+  },
+  {
+   "body": "FoothillsPond",
+   "x": 13224.862,
+   "y": 4530.513,
+   "depthM": 0.0652
+  },
+  {
+   "body": "FoothillsPond",
+   "x": 13186.575,
+   "y": 4534.465,
+   "depthM": 0.7751
+  },
+  {
+   "body": "FoothillsPond",
+   "x": 13224.179,
+   "y": 4529.125,
+   "depthM": 0.4096
+  },
+  {
+   "body": "FoothillsPond",
+   "x": 13224.86,
+   "y": 4481.344,
+   "depthM": 1.3323
+  },
+  {
+   "body": "FoothillsPond",
+   "x": 10000.0,
+   "y": 8000.0,
+   "depthM": null
+  },
+  {
+   "body": "PalmKeyLagoon",
+   "x": 20590.232,
+   "y": 10245.133,
+   "depthM": 0.4546
+  },
+  {
+   "body": "PalmKeyLagoon",
+   "x": 20511.141,
+   "y": 10344.322,
+   "depthM": 1.5567
+  },
+  {
+   "body": "PalmKeyLagoon",
+   "x": 20544.442,
+   "y": 10272.727,
+   "depthM": 3.8914
+  },
+  {
+   "body": "PalmKeyLagoon",
+   "x": 20591.348,
+   "y": 10261.863,
+   "depthM": 1.7336
+  },
+  {
+   "body": "PalmKeyLagoon",
+   "x": 20525.957,
+   "y": 10351.009,
+   "depthM": 1.5908
+  },
+  {
+   "body": "PalmKeyLagoon",
+   "x": 20569.807,
+   "y": 10285.955,
+   "depthM": 4.281
+  },
+  {
+   "body": "PalmKeyLagoon",
+   "x": 20617.361,
+   "y": 10305.07,
+   "depthM": 0.5
+  },
+  {
+   "body": "PalmKeyLagoon",
+   "x": 20495.176,
+   "y": 10290.839,
+   "depthM": 1.4016
+  },
+  {
+   "body": "PalmKeyLagoon",
+   "x": 10000.0,
+   "y": 8000.0,
+   "depthM": null
+  }
+ ]
+}
