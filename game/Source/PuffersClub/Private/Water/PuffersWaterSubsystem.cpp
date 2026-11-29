@@ -119,6 +119,8 @@ bool UPuffersWaterSubsystem::SampleVolumes(const FVector& WorldLocation, FPuffer
 	Out.DistanceToShoreM = 0.0; // unknown for boxes
 	Out.VisibilityM = Best->VisibilityM;
 	Out.FogColor = Best->FogColor;
+	Out.bAllowSeaLife = Best->bSeaLife;
+	Out.bAllowSeabed = Best->bSeabed;
 	Out.Biome = Best->bSeabed ? FPuffersSeabedRules::PickBiome(Seabed, Best->Kind, Out.WaterDepthM, nullptr) : NAME_None;
 	return true;
 }
@@ -174,15 +176,41 @@ double UPuffersWaterSubsystem::TraceFloorZ(const FVector& WorldLocation, const F
 	{
 		return Sample.FloorZ;
 	}
-	FCollisionQueryParams Params(SCENE_QUERY_STAT(PuffersWaterFloor), false);
 	FHitResult Hit;
 	const FVector Start(WorldLocation.X, WorldLocation.Y, Sample.SurfaceZ + 50.0);
 	const FVector End(WorldLocation.X, WorldLocation.Y, FMath::Min(Sample.FloorZ, Sample.SurfaceZ) - 20000.0);
-	if (World->LineTraceSingleByChannel(Hit, Start, End, ECC_WorldStatic, Params))
+	if (TraceGround(Start, End, Hit))
 	{
 		return Hit.ImpactPoint.Z;
 	}
 	return Sample.FloorZ;
+}
+
+bool UPuffersWaterSubsystem::TraceGround(const FVector& Start, const FVector& End, FHitResult& OutHit) const
+{
+	const UWorld* World = GetWorld();
+	if (!World)
+	{
+		return false;
+	}
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(PuffersWaterGround), false);
+	for (int32 Attempt = 0; Attempt < 4; ++Attempt)
+	{
+		if (!World->LineTraceSingleByChannel(OutHit, Start, End, ECC_WorldStatic, Params))
+		{
+			return false;
+		}
+		const AActor* HitActor = OutHit.GetActor();
+		const FString ClassName = HitActor ? HitActor->GetClass()->GetName() : FString();
+		const bool bWaterSurface = HitActor && (ClassName.Contains(TEXT("Water")) || HitActor->ActorHasTag(TEXT("PuffersWater")) ||
+			HitActor->ActorHasTag(TEXT("WaterSurface")));
+		if (!bWaterSurface)
+		{
+			return true;
+		}
+		Params.AddIgnoredActor(HitActor);
+	}
+	return false;
 }
 
 FString UPuffersWaterSubsystem::Describe(const FVector& WorldLocation) const

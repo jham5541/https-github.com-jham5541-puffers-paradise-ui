@@ -26,3 +26,4 @@ Thumbs.db
 .idea/
 .vscode/
 game/Docs/images/
+__pycache__/

@@ -36,6 +36,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Puffers|Water")
 	double TraceFloorZ(const FVector& WorldLocation, const FPuffersWaterSample& Sample) const;
 
+	// Line trace for solid ground that looks through water surfaces (Water plugin bodies, water planes,
+	// APuffersWaterVolume) so it finds the real bottom.
+	bool TraceGround(const FVector& Start, const FVector& End, FHitResult& OutHit) const;
+
 	UFUNCTION(BlueprintCallable, Category = "Puffers|Water")
 	bool Reload();
 

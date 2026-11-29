@@ -162,6 +162,9 @@ struct PUFFERSCLUB_API FPuffersWaterSample
 	UPROPERTY(BlueprintReadOnly, Category = "Water") FLinearColor FogColor = FLinearColor(0.05f, 0.2f, 0.3f);
 	UPROPERTY(BlueprintReadOnly, Category = "Water") FName Biome;
 	UPROPERTY(BlueprintReadOnly, Category = "Water") FName FeatureId;
+	// Off in pools and fountains (APuffersWaterVolume::bSeaLife / bSeabed).
+	UPROPERTY(BlueprintReadOnly, Category = "Water") bool bAllowSeaLife = true;
+	UPROPERTY(BlueprintReadOnly, Category = "Water") bool bAllowSeabed = true;
 };
 
 // ---------------------------------------------------------------------------------------------------- Seabed
