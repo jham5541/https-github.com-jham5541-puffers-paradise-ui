@@ -1,0 +1,30 @@
+{
+  "_doc": "Swimming tuning for UPuffersSwimComponent + UPuffersSwimMovementComponent. Speeds cm/s, times seconds. Edit and run puffers.Water.Reload. See Docs/Underwater.md.",
+  "swimSpeed": 300,
+  "fastSwimSpeed": 520,
+  "verticalSpeedScale": 1.0,
+  "lookDiveStrength": 0.85,
+  "buoyancy": 1.0,
+  "surfaceFloatImmersion": 0.62,
+  "enterSwimImmersion": 0.55,
+  "brakingDeceleration": 600,
+  "breathSeconds": 45,
+  "fastSwimBreathRate": 1.6,
+  "breathRecoverPerSecond": 12,
+  "drownDamagePerSecond": 10,
+  "headUnderwaterMarginCm": 8,
+  "deepPressureStartM": 30,
+  "deepBreathRateAt100M": 2.0,
+  "underwater": {
+    "material": "/Game/Puffers/Water/M_PuffersUnderwaterPP.M_PuffersUnderwaterPP",
+    "ambientLoop": "/Game/Puffers/Water/Audio/SC_UnderwaterAmbience.SC_UnderwaterAmbience",
+    "soundMix": "/Game/Puffers/Water/Audio/Mix_Underwater.Mix_Underwater",
+    "bubbles": "/Game/Puffers/Water/FX/NS_Bubbles.NS_Bubbles",
+    "splash": "/Game/Puffers/Water/FX/NS_Splash.NS_Splash",
+    "splashSound": "/Game/Puffers/Water/Audio/SC_Splash.SC_Splash",
+    "saturation": 0.75,
+    "darkenPer10M": 0.18,
+    "minExposureBias": -2.5,
+    "vignette": 0.45
+  }
+}
