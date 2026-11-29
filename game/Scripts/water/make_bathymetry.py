@@ -84,7 +84,7 @@ def np_profile(p, d):
     return np.where(d <= 0, 0.0, out)
 
 
-def np_floor_depth(body, prof, x, y):
+def np_floor_depth(body, prof, x, y, use_cutouts=True):
     """Depth grid (m) with NaN outside the body."""
     if body["kind"] == "River":
         path = body["path"]; S = 5; n = len(path) // S
@@ -107,6 +107,9 @@ def np_floor_depth(body, prof, x, y):
         inside = np_ring_contains(rings[0], x, y)
         for h in rings[1:]:
             inside &= ~np_ring_contains(h, x, y)
+        if use_cutouts:
+            for c in body.get("cutouts", []):
+                inside &= ~np_ring_contains(c, x, y)
         shore = np.full(x.shape, 1e18)
         for ring in rings:
             n = len(ring) // 2
@@ -124,7 +127,8 @@ def np_floor_depth(body, prof, x, y):
     for f in body.get("features", []):
         d, _ = np_seg(x, y, f["a"][0], f["a"][1], f["b"][0], f["b"][1])
         r = f["radiusM"]
-        wgt = np.where(d < r, 1 - (lambda t: t * t * (3 - 2 * t))(np.clip(d / r, 0, 1)), 0.0)
+        inner = min(f.get("innerM", 0.0), r * 0.999)
+        wgt = np.where(d < r, 1 - (lambda t: t * t * (3 - 2 * t))(np.clip((d - inner) / (r - inner), 0, 1)), 0.0)
         if f["type"] == "Cap":
             depth += (np.minimum(depth, f["capDepthM"]) - depth) * wgt
         else:
@@ -139,7 +143,7 @@ def load():
         return json.load(f)
 
 
-def depth_grid(doc, x0, y0, x1, y1, res):
+def depth_grid(doc, x0, y0, x1, y1, res, use_cutouts=True):
     xs = np.arange(x0 + res / 2, x1, res); ys = np.arange(y0 + res / 2, y1, res)
     X, Y = np.meshgrid(xs, ys)
     depth = np.full(X.shape, np.nan); surf = np.full(X.shape, np.nan)
@@ -154,7 +158,7 @@ def depth_grid(doc, x0, y0, x1, y1, res):
         if not sel.any():
             continue
         d = np.full(X.shape, np.nan)
-        d[sel] = np_floor_depth(body, prof, X[sel], Y[sel])
+        d[sel] = np_floor_depth(body, prof, X[sel], Y[sel], use_cutouts)
         m = ~np.isnan(d) & np.isnan(depth)
         depth[m] = d[m]
         surf[m] = body.get("surfaceZCm", 0)
@@ -234,7 +238,8 @@ def golden(doc):
 
 def heightmap(doc, region, res, land_cm, zscale):
     x0, y0, x1, y1 = region
-    X, Y, depth, surf = depth_grid(doc, x0, y0, x1, y1, res)
+    # The seabed keeps going under the islands (use_cutouts=False); their own landscapes sit on top and bury it.
+    X, Y, depth, surf = depth_grid(doc, x0, y0, x1, y1, res, use_cutouts=False)
     z_cm = np.where(np.isnan(depth), land_cm, surf - depth * 100.0)
     # Landscape: world Z (cm) = (h - 32768) * zscale / 128, with zscale = the landscape's Z scale (100 = default).
     h = np.clip(np.round(z_cm * 128.0 / zscale + 32768), 0, 65535).astype(np.uint16)

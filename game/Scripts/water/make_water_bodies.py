@@ -11,6 +11,7 @@ Surface heights are placeholders until the outskirts terrain exists: Scripts/wat
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from water_geo import *
+import ocean_islands
 from shapely.geometry import Polygon, Point, MultiPolygon
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -29,9 +30,11 @@ def poly_rings(poly, simplify_km=0.004):
     p = poly.simplify(simplify_km, preserve_topology=True) if simplify_km else poly
     return [ring_m(p.exterior.coords)] + [ring_m(h.coords) for h in p.interiors]
 
-def feat(fid, ftype, a, b=None, r=100, delta=0.0, cap=None, note=""):
-    f = {"id": fid, "type": ftype, "a": [a[0] * 1000.0, a[1] * 1000.0],
-         "b": [(b or a)[0] * 1000.0, (b or a)[1] * 1000.0], "radiusM": r}
+def feat(fid, ftype, a, b=None, r=100, delta=0.0, cap=None, note="", inner=0.0):
+    f = {"id": fid, "type": ftype, "a": [round(a[0] * 1000.0, 1), round(a[1] * 1000.0, 1)],
+         "b": [round((b or a)[0] * 1000.0, 1), round((b or a)[1] * 1000.0, 1)], "radiusM": r}
+    if inner:
+        f["innerM"] = inner
     if delta:
         f["depthDeltaM"] = delta
     if cap is not None:
@@ -56,6 +59,40 @@ LOOKS = {  # visibility (m) and fog color under water
     "River":  {"visibilityM": 6,  "fogColor": [0.20, 0.19, 0.11]},
 }
 
+# --- Ocean islands (the islands PR): each has its own landscape with an underwater shelf
+# (-2 m at 30 m, -10 m at 200 m, -22 m at 450 m) and a skirt to -80 m at the landscape edge.
+# The ocean floor here is buried under them: it must be deeper than their shelf within 450 m of the shore
+# (no raised features there) and no deeper than ~80 m at their landscape edge so the skirt meets it.
+ISLAND_SHELF_BIOME = {"KushIsland": "Reef", "SativaCay": "Reef", "PuffKeys": "Reef", "IndicaIsle": "Kelp", "HazeRock": "Kelp"}
+
+def island_cutouts():
+    return [ring_m(s.simplify(0.004, preserve_topology=True).exterior.coords) for _, s in ocean_islands.all_island_shapes()]
+
+def island_features():
+    out = []
+    # Depth limit across each island landscape so its -80 m skirt edge is never left hanging over deeper water.
+    for iid, (x0, y0, x1, y1) in ocean_islands.LANDSCAPE_BOUNDS_M.items():
+        x0, y0, x1, y1 = x0 / 1000, y0 / 1000, x1 / 1000, y1 / 1000
+        cx, cy, hw, hh = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2
+        if hw >= hh:
+            a, b, half = (cx - hw + hh, cy), (cx + hw - hh, cy), hh
+        else:
+            a, b, half = (cx, cy - hh + hw), (cx, cy + hh - hw), hw
+        inner = round(half * 1000 * 1.4143 + 50)
+        out.append(feat(iid + "Skirt", "Cap", a, b, r=inner + 900, inner=inner, cap=76,
+                        note="Ocean floor no deeper than 76 m under %s's landscape (its skirt reaches -80 m at the edge)." % iid))
+    # Sea life over the shelves: a reef or kelp band from the shore out to ~550 m. Biome only (no depth change),
+    # so the corals/kelp sit on the islands' own shelf.
+    shapes = dict(ocean_islands.all_island_shapes())
+    for iid, biome in ISLAND_SHELF_BIOME.items():
+        parts = [s for k, s in shapes.items() if k == iid or (iid == "PuffKeys" and k.startswith("PuffKey"))]
+        for n, s in enumerate(parts):
+            ring = list(s.buffer(0.3).simplify(0.12).exterior.coords)
+            for i in range(len(ring) - 1):
+                out.append(feat("%sShelf%s%d" % (iid, (str(n + 1) + "_") if len(parts) > 1 else "", i + 1), biome,
+                                ring[i], ring[i + 1], r=260))
+    return out
+
 bodies = []
 
 # --- Ocean: everything outside the solid land, including Puff Bay, Puffington Sound and the South Channel.
@@ -66,18 +103,19 @@ bodies.append({
     "id": "Ocean", "name": "Puffington Ocean", "kind": "Ocean", "water": "Salt", "surfaceZCm": 0, "profile": "Ocean",
     "seed": 7, **LOOKS["Ocean"], "rings": [outer] + holes,
     "features": [
-        feat("PuffBay", "Cap", (14.6, 0.2), r=2100, cap=16, note="Puff Bay stays under 16 m: sheltered, sandy, seagrass."),
-        feat("TheDrop", "Trench", (21.5, 1.5), (21.5, 14.5), r=1500, delta=60, note="The deep water off the east edge. Sharks and whales."),
-        feat("SoundSeamount", "Seamount", (20.4, 3.0), r=700, delta=-45, note="An underwater hill rising to about 15 m. Big schools."),
+        feat("PuffBay", "Cap", (14.6, 0.2), r=2100, cap=24, note="Puff Bay stays under 24 m (deeper than Bay Isle's 22 m shelf): sheltered, sandy, seagrass."),
+        feat("TheDrop", "Trench", (24.0, 0.5), (24.0, 15.5), r=1600, delta=60, note="The deep water past the outer islands, off the east edge. Sharks and whales."),
+        feat("SoundSeamount", "Seamount", (18.45, 4.3), r=700, delta=-45, note="An underwater hill in Puffington Sound rising to about 15 m. Big schools."),
         feat("PalmKeyReef", "Reef", (20.9, 9.0), (21.6, 10.6), r=650, delta=-10, note="Coral reef wrapping Palm Key's east side."),
         feat("HarborReef", "Reef", (18.6, 6.4), r=300, delta=-6, note="Small rocky reef off Harbor Island."),
         feat("CoastKelpForest", "Kelp", (17.6, 12.3), (16.2, 13.9), r=380, note="Kelp forest along the Ocean Dr coast."),
         feat("BayKelp", "Kelp", (16.0, 1.6), r=260),
-        feat("RumRunnerWreck", "Wreck", (18.8, 13.6), r=90, delta=2, note="Sunken rum-runner. Mission and loot spot."),
+        feat("RumRunnerWreck", "Wreck", (18.0, 12.05), r=90, delta=2, note="Sunken rum-runner. Mission and loot spot."),
         feat("FerryWreck", "Wreck", (18.9, 5.0), r=140, delta=3, note="Old Harbor Island ferry."),
         feat("SunkenYacht", "Wreck", (21.2, 11.4), r=60, delta=1, note="A Palm Key mansion owner's yacht."),
         feat("SmugglersCache", "Stash", (14.2, 1.4), r=30, note="Hidden stash spot in Puff Bay (crime gameplay hook)."),
-    ],
+    ] + island_features(),
+    "cutouts": island_cutouts(),
 })
 
 # --- Lakes

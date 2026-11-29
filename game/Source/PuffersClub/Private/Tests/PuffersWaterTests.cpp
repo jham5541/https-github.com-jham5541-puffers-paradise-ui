@@ -180,6 +180,17 @@ bool FPuffersWaterBathymetryTest::RunTest(const FString&)
 	// An island (hole) is dry.
 	Lake.Rings.Add({ FVector2D(400, 400), FVector2D(600, 400), FVector2D(600, 600), FVector2D(400, 600) });
 	TestFalse(TEXT("island is dry"), FPuffersBathymetryRules::FloorDepth(Lake, FVector2D(500, 500), Out));
+	Lake.Rings.Pop();
+
+	// A cutout (an island with its own landscape) is dry, but its shore doesn't make the floor shallow nearby.
+	double Before = 0.0, After = 0.0, ShoreM = 0.0;
+	FPuffersBathymetryRules::FloorDepth(Lake, FVector2D(500, 380), Before);
+	Lake.Cutouts.Add({ FVector2D(400, 400), FVector2D(600, 400), FVector2D(600, 600), FVector2D(400, 600) });
+	TestFalse(TEXT("cutout is dry"), FPuffersBathymetryRules::FloorDepth(Lake, FVector2D(500, 500), Out));
+	TestTrue(TEXT("next to a cutout is water"), FPuffersBathymetryRules::FloorDepth(Lake, FVector2D(500, 380), After, &ShoreM));
+	TestEqual(TEXT("cutout keeps the depth"), After, Before, 1e-9);
+	TestEqual(TEXT("cutout counts as shore for sea life"), ShoreM, 20.0, 1e-6);
+	Lake.Cutouts.Reset();
 
 	// Features: a reef makes it shallower, a trench deeper, a cap limits depth.
 	FPuffersWaterBody Sea = Square(2000.0, P);

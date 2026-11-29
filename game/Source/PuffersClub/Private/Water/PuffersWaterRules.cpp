@@ -158,7 +158,12 @@ double FPuffersBathymetryRules::FeatureWeight(const FPuffersSeabedFeature& F, co
 	{
 		return 0.0;
 	}
-	return 1.0 - Smoothstep01(D / F.RadiusM);
+	const double Inner = FMath::Min(F.InnerM, F.RadiusM * 0.999);
+	if (D <= Inner)
+	{
+		return 1.0;
+	}
+	return 1.0 - Smoothstep01((D - Inner) / (F.RadiusM - Inner));
 }
 
 bool FPuffersBathymetryRules::FloorDepth(const FPuffersWaterBody& Body, const FVector2D& P, double& OutDepthM, double* OutShoreM)
@@ -189,6 +194,13 @@ bool FPuffersBathymetryRules::FloorDepth(const FPuffersWaterBody& Body, const FV
 		if (!Body.Bounds.IsInside(P) || !RingsContain(Body.Rings, P))
 		{
 			return false;
+		}
+		for (const TArray<FVector2D>& Cut : Body.Cutouts)
+		{
+			if (RingContains(Cut, P))
+			{
+				return false;
+			}
 		}
 		Shore = RingsShoreDistance(Body.Rings, P);
 		Base = ProfileDepth(Prof, Shore);
@@ -224,7 +236,8 @@ bool FPuffersBathymetryRules::FloorDepth(const FPuffersWaterBody& Body, const FV
 	OutDepthM = FMath::Max(0.0, Depth);
 	if (OutShoreM)
 	{
-		*OutShoreM = Shore;
+		// Island shores count for "how far from land" (sea life minShoreM), though not for the depth profile.
+		*OutShoreM = Body.Cutouts.Num() > 0 ? FMath::Min(Shore, RingsShoreDistance(Body.Cutouts, P)) : Shore;
 	}
 	return true;
 }

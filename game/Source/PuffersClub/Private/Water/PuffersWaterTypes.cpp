@@ -291,23 +291,29 @@ bool FPuffersWaterCatalog::LoadFromString(const FString& Json, FString& OutError
 		B.VisibilityM = Num(O, TEXT("visibilityM"), B.VisibilityM);
 		B.FogColor = Color(O, TEXT("fogColor"), B.FogColor);
 
-		const TArray<TSharedPtr<FJsonValue>>* RingArr = nullptr;
-		if (O->TryGetArrayField(TEXT("rings"), RingArr))
+		auto ReadRings = [&O](const TCHAR* Field, TArray<TArray<FVector2D>>& Out)
 		{
-			for (const TSharedPtr<FJsonValue>& RV : *RingArr)
+			const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+			if (!O->TryGetArrayField(Field, Arr))
+			{
+				return;
+			}
+			for (const TSharedPtr<FJsonValue>& RV : *Arr)
 			{
 				const TArray<TSharedPtr<FJsonValue>>* Flat = nullptr;
 				if (!RV.IsValid() || !RV->TryGetArray(Flat))
 				{
 					continue;
 				}
-				TArray<FVector2D>& Ring = B.Rings.AddDefaulted_GetRef();
+				TArray<FVector2D>& Ring = Out.AddDefaulted_GetRef();
 				for (int32 i = 0; i + 1 < Flat->Num(); i += 2)
 				{
 					Ring.Add(FVector2D((*Flat)[i]->AsNumber(), (*Flat)[i + 1]->AsNumber()));
 				}
 			}
-		}
+		};
+		ReadRings(TEXT("rings"), B.Rings);
+		ReadRings(TEXT("cutouts"), B.Cutouts);
 
 		const TArray<double> PathNums = Nums(O, TEXT("path"));
 		const int32 Stride = static_cast<int32>(Num(O, TEXT("pathStride"), 5.0));
@@ -336,6 +342,7 @@ bool FPuffersWaterCatalog::LoadFromString(const FString& Json, FString& OutError
 				Feat.A = Vec2(F, TEXT("a"), FVector2D::ZeroVector);
 				Feat.B = Vec2(F, TEXT("b"), Feat.A);
 				Feat.RadiusM = Num(F, TEXT("radiusM"), 100.0);
+				Feat.InnerM = Num(F, TEXT("innerM"), 0.0);
 				Feat.DepthDeltaM = Num(F, TEXT("depthDeltaM"), 0.0);
 				Feat.CapDepthM = Num(F, TEXT("capDepthM"), 0.0);
 				Feat.Note = Str(F, TEXT("note"));

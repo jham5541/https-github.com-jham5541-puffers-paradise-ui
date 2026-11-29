@@ -46,10 +46,23 @@ The HUD shows depth and a breath bar while your head is under water. At 0 breath
    `py "Scripts/water/build_underwater.py" --scan --plugin`.
    `--scan` adds swim volumes to water the level already has; `--plugin` creates Water plugin bodies from the data
    and carves lake/pond/river beds into the landscape. Then `--snap-surface` if a lake looks too high or low.
-4. **Deep ocean floor:** run `python3 Scripts/water/make_bathymetry.py --heightmap --region ocean --res 2017`
-   and import `Saved/Bathymetry/heightmap_ocean.png` as a landscape (scale values are printed and saved next to it).
+4. **Deep ocean floor:** run `python3 Scripts/water/make_bathymetry.py --heightmap --region 0,0,22000,16000 --res 8`
+   (region in map meters x0,y0,x1,y1; res in meters per pixel) and import the PNG from `Saved/Bathymetry/` as a
+   landscape. The scale and placement are saved in the JSON next to it.
 5. Add the Fab sea life (see `Docs/FabSeaLife.md`) and run `Scripts/water/link_sealife_assets.py`.
 6. `build_underwater.py --clear` removes everything the script made.
+
+## Islands
+
+The ocean islands and the Puff Keys (islands PR) have their own landscapes with an underwater shelf
+(-2 m at 30 m out, -10 m at 200 m, -22 m at 450 m) and a skirt down to -80 m at their edge. The ocean data
+treats them as **cutouts**: dry for the water lookup (no fish inside them), counted as shore for sea life
+distance rules, but not as shore for the depth profile, so the ocean floor keeps going underneath and their
+landscapes cover it. Around each island the ocean floor is held to 76 m or less so their -80 m skirt edge is
+always buried, and no reef, seamount or other raised feature sits within 450 m of their shores. Their shelves
+get a reef band (Kush Island, Sativa Cay, Puff Keys) or kelp band (Indica Isle, Haze Rock) so corals, kelp and
+reef fish gather there. Shapes are copied in `Scripts/water/ocean_islands.py`; if the islands move, copy them
+again and re-run `make_water_bodies.py` and `make_bathymetry.py`.
 
 ## Shared with the rendering work
 

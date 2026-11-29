@@ -125,13 +125,22 @@ def river_nearest(path, x, y):
 def feature_weight(f, x, y):
     d, _ = seg_dist(x, y, f["a"][0], f["a"][1], f["b"][0], f["b"][1])
     r = f["radiusM"]
+    inner = min(f.get("innerM", 0.0), r * 0.999)
     if r <= 0.0 or d >= r:
         return 0.0
-    return 1.0 - smoothstep01(d / r)
+    if d <= inner:
+        return 1.0
+    return 1.0 - smoothstep01((d - inner) / (r - inner))
 
 
-def floor_depth(body, profile, x, y):
-    """Meters of water at map point (x, y), or None if the point isn't in this body."""
+def in_cutout(body, x, y):
+    """Islands with their own landscapes (the islands PR): dry land for the water data, not shore for the profile."""
+    return any(ring_contains(c, x, y) for c in body.get("cutouts", []))
+
+
+def floor_depth(body, profile, x, y, use_cutouts=True):
+    """Meters of water at map point (x, y), or None if the point isn't in this body.
+    use_cutouts=False keeps the seabed going under islands (for the ocean-floor heightmap, buried by their landscapes)."""
     seed = body.get("seed", 1)
     if body["kind"] == "River":
         dist, width, _, channel = river_nearest(body["path"], x, y)
@@ -143,7 +152,7 @@ def floor_depth(body, profile, x, y):
         shore = half - dist
         taper_len = max(1.0, half * 0.5)
     else:
-        if not rings_contain(body["rings"], x, y):
+        if not rings_contain(body["rings"], x, y) or (use_cutouts and in_cutout(body, x, y)):
             return None
         shore = rings_shore_distance(body["rings"], x, y)
         base = profile_depth(profile, shore)

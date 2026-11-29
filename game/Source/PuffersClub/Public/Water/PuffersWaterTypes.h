@@ -76,6 +76,8 @@ struct PUFFERSCLUB_API FPuffersSeabedFeature
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Water") FVector2D A = FVector2D::ZeroVector;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Water") FVector2D B = FVector2D::ZeroVector;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Water") double RadiusM = 100.0;
+	// Full strength out to this distance, then fades to 0 at RadiusM.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Water") double InnerM = 0.0;
 	// Positive = deeper.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Water") double DepthDeltaM = 0.0;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Water") double CapDepthM = 0.0;
@@ -114,6 +116,9 @@ struct PUFFERSCLUB_API FPuffersWaterBody
 
 	// Polygon bodies: Rings[0] is the outline, the rest are islands. Map meters.
 	TArray<TArray<FVector2D>> Rings;
+	// Islands with their own landscapes: dry for the water lookup, but not shore for the depth profile
+	// (the seabed keeps going underneath and their landscapes cover it).
+	TArray<TArray<FVector2D>> Cutouts;
 	FBox2D Bounds = FBox2D(ForceInit);
 
 	bool IsRiver() const { return Kind == EPuffersWaterKind::River; }
