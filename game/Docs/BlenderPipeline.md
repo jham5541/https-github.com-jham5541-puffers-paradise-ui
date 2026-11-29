@@ -73,7 +73,7 @@ Presets: `Content/Data/Cloth/Cloth.json`. Console: `puffers.Cloth.Info`. Tests: 
 
 | Use it in Blender for | Keep it in Unreal |
 |---|---|
-| New props, signs, furniture, island piers/footbridges, build pieces | City Sample buildings and pack assets (already Nanite) |
+| New props, signs, furniture, piers and footbridges, build pieces | City Sample buildings and pack assets (already Nanite) |
 | Pre-fracturing special breakables (glass storefronts, crates, set pieces) | Fracturing pack meshes in bulk (Fracture mode) |
 | Cloth shapes: garments (Simply Cloth), flags, drapes, rugs | Cloth simulation, wind, LOD |
 | UV/material clean-up, collision hulls | Landscapes, islands, PCG, lighting |
