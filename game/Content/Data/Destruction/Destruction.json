@@ -1,0 +1,21 @@
+{
+  "_comment": "Chaos Destruction profiles for UPuffersDestructibleComponent. A Blender asset tagged puffers_destruct=<Material> gets this profile when it's imported (Scripts/blender_pipeline/process_blender_imports.py). Damage is UE damage (weapons ApplyPointDamage/RadialDamage, vehicle hits convert impulse to damage). Strain = Damage * StrainPerDamage, applied by a Chaos strain field of StrainRadiusCm at the hit. Health is the damage it takes before the whole thing crumbles. RepairSeconds > 0 rebuilds world props after that long with nobody watching (0 = stays broken until the level reloads). Debris lives DebrisSeconds x the render tier's DebrisLifetimeScale.",
+  "Tiers": [
+    { "Tier": "Low",    "MaxBrokenActors": 6,  "DebrisLifetimeScale": 0.35, "MaxFractureLevel": 1 },
+    { "Tier": "Medium", "MaxBrokenActors": 16, "DebrisLifetimeScale": 0.7,  "MaxFractureLevel": 2 },
+    { "Tier": "High",   "MaxBrokenActors": 40, "DebrisLifetimeScale": 1.0,  "MaxFractureLevel": 3 },
+    { "Tier": "Ultra",  "MaxBrokenActors": 80, "DebrisLifetimeScale": 1.5,  "MaxFractureLevel": 4 }
+  ],
+  "VehicleImpactDamagePerKNs": 0.6,
+  "VehicleMinImpactKNs": 15,
+  "Profiles": [
+    { "Id": "Glass",    "Health": 15,   "MinDamage": 1,  "StrainPerDamage": 400000,  "StrainRadiusCm": 80,  "PushPerDamage": 4,  "DebrisSeconds": 6,  "RepairSeconds": 120, "Fracture": "Radial",  "Pieces": 40, "BreakSound": "", "BreakFX": "", "HeatOnBreak": 0 },
+    { "Id": "Wood",     "Health": 120,  "MinDamage": 8,  "StrainPerDamage": 150000,  "StrainRadiusCm": 60,  "PushPerDamage": 3,  "DebrisSeconds": 15, "RepairSeconds": 300, "Fracture": "Planar",  "Pieces": 18, "BreakSound": "", "BreakFX": "", "HeatOnBreak": 0 },
+    { "Id": "Plaster",  "Health": 160,  "MinDamage": 10, "StrainPerDamage": 120000,  "StrainRadiusCm": 90,  "PushPerDamage": 2,  "DebrisSeconds": 12, "RepairSeconds": 300, "Fracture": "Voronoi", "Pieces": 30, "BreakSound": "", "BreakFX": "", "HeatOnBreak": 0 },
+    { "Id": "Brick",    "Health": 450,  "MinDamage": 25, "StrainPerDamage": 90000,   "StrainRadiusCm": 120, "PushPerDamage": 2,  "DebrisSeconds": 20, "RepairSeconds": 600, "Fracture": "Brick",   "Pieces": 60, "BreakSound": "", "BreakFX": "", "HeatOnBreak": 1 },
+    { "Id": "Concrete", "Health": 700,  "MinDamage": 40, "StrainPerDamage": 70000,   "StrainRadiusCm": 140, "PushPerDamage": 1.5,"DebrisSeconds": 25, "RepairSeconds": 900, "Fracture": "Voronoi", "Pieces": 50, "BreakSound": "", "BreakFX": "", "HeatOnBreak": 1 },
+    { "Id": "Metal",    "Health": 900,  "MinDamage": 60, "StrainPerDamage": 50000,   "StrainRadiusCm": 70,  "PushPerDamage": 1,  "DebrisSeconds": 20, "RepairSeconds": 600, "Fracture": "Planar",  "Pieces": 8,  "BreakSound": "", "BreakFX": "", "HeatOnBreak": 0 },
+    { "Id": "Plastic",  "Health": 40,   "MinDamage": 3,  "StrainPerDamage": 250000,  "StrainRadiusCm": 50,  "PushPerDamage": 5,  "DebrisSeconds": 8,  "RepairSeconds": 120, "Fracture": "Voronoi", "Pieces": 12, "BreakSound": "", "BreakFX": "", "HeatOnBreak": 0 },
+    { "Id": "Prop",     "Health": 60,   "MinDamage": 5,  "StrainPerDamage": 200000,  "StrainRadiusCm": 60,  "PushPerDamage": 4,  "DebrisSeconds": 10, "RepairSeconds": 180, "Fracture": "Voronoi", "Pieces": 16, "BreakSound": "", "BreakFX": "", "HeatOnBreak": 0 }
+  ]
+}

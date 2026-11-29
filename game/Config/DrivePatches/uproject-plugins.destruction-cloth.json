@@ -1,0 +1,9 @@
+[
+  { "Name": "GeometryCollectionPlugin", "Enabled": true, "_note": "already on (Chaos Destruction / Fracture mode)" },
+  { "Name": "FieldSystemPlugin", "Enabled": true, "_note": "already on" },
+  { "Name": "ChaosCaching", "Enabled": true, "_note": "already on (record big set-piece collapses)" },
+  { "Name": "ChaosCloth", "Enabled": true, "_note": "engine default; listed so it can't be switched off" },
+  { "Name": "ChaosClothAssetEditor", "Enabled": true, "_note": "Panel cloth / Cloth Asset editor for Simply Cloth garments" },
+  { "Name": "Dataflow", "Enabled": true, "_note": "Cloth Asset and Fracture graphs" },
+  { "Name": "PythonScriptPlugin", "Enabled": true, "_note": "already on; Send to Unreal and the import script need it" }
+]

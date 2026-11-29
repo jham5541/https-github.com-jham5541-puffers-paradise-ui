@@ -1,0 +1,12 @@
+ 		PublicDependencyModuleNames.AddRange(new string[]
+ 		{
+ 			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput",
+ 			"AIModule", "NavigationSystem", "GameplayTasks",
+ 			"Json", "JsonUtilities", "DeveloperSettings",
+-			"OnlineSubsystem", "OnlineSubsystemUtils", "AssetRegistry", "RenderCore", "RHI"
++			"OnlineSubsystem", "OnlineSubsystemUtils", "AssetRegistry", "RenderCore", "RHI",
++			// Chaos Destruction
++			"GeometryCollectionEngine", "FieldSystemEngine", "ChaosSolverEngine", "Chaos", "Niagara",
++			// Chaos Cloth + wind
++			"ClothingSystemRuntimeInterface", "ChaosCloth"
+ 		});

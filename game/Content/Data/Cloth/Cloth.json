@@ -1,0 +1,13 @@
+{
+  "_comment": "Cloth presets for UPuffersClothComponent and APuffersClothProp. Make the cloth in Blender (Simply Cloth 3 for sewing/draping, then the Puffers add-on paints the PuffersClothMask vertex group = Chaos Cloth max distance) and import as a skeletal mesh; anything with Simulate=false (rugs, folded towels, draped tablecloths) is baked in Blender and imported as a plain Nanite static mesh. WindScale multiplies UPuffersWindSubsystem speed; Drag/Lift are Chaos Cloth aerodynamics (low/high ranges); Flutter adds a little per-object gust noise so a row of flags doesn't move in lockstep. SimDistanceM is how close a camera has to be for the cloth to simulate on each render tier (0 = never simulate, keep the skinned pose).",
+  "UpdateHz": 10,
+  "Presets": [
+    { "Id": "Flag",    "Simulate": true,  "WindScale": 1.3, "Drag": [0.07, 0.12], "Lift": [0.07, 0.12], "Flutter": 0.35, "SimDistanceM": { "Low": 25, "Medium": 60, "High": 120, "Ultra": 200 } },
+    { "Id": "Banner",  "Simulate": true,  "WindScale": 1.0, "Drag": [0.06, 0.1],  "Lift": [0.05, 0.08], "Flutter": 0.25, "SimDistanceM": { "Low": 20, "Medium": 50, "High": 100, "Ultra": 150 } },
+    { "Id": "Awning",  "Simulate": true,  "WindScale": 0.6, "Drag": [0.04, 0.07], "Lift": [0.03, 0.05], "Flutter": 0.15, "SimDistanceM": { "Low": 15, "Medium": 35, "High": 70,  "Ultra": 100 } },
+    { "Id": "Drape",   "Simulate": true,  "WindScale": 0.25,"Drag": [0.03, 0.05], "Lift": [0.02, 0.04], "Flutter": 0.1,  "SimDistanceM": { "Low": 0,  "Medium": 20, "High": 40,  "Ultra": 60 } },
+    { "Id": "Curtain", "Simulate": true,  "WindScale": 0.15,"Drag": [0.03, 0.05], "Lift": [0.02, 0.03], "Flutter": 0.1,  "SimDistanceM": { "Low": 0,  "Medium": 15, "High": 30,  "Ultra": 45 } },
+    { "Id": "Garment", "Simulate": true,  "WindScale": 0.5, "Drag": [0.035,0.06], "Lift": [0.03, 0.05], "Flutter": 0.05, "SimDistanceM": { "Low": 10, "Medium": 25, "High": 50,  "Ultra": 80 } },
+    { "Id": "Rug",     "Simulate": false, "WindScale": 0.0, "Drag": [0, 0],       "Lift": [0, 0],       "Flutter": 0.0,  "SimDistanceM": { "Low": 0,  "Medium": 0,  "High": 0,   "Ultra": 0 } }
+  ]
+}
