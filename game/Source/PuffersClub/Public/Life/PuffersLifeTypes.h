@@ -42,7 +42,24 @@ enum class EPuffersPlaceKind : uint8
 	Church,
 	Lounge,
 	Dispensary,
-	Street     // corners and junctions. Paths can meet here.
+	Street,    // corners and junctions. Paths can meet here.
+	// Job sites. A job whose kind of workplace isn't in the map works at a generic Work place instead.
+	Hospital,
+	School,
+	Police,
+	Prison,
+	Hotel,
+	Garage,
+	Warehouse,
+	Factory,
+	Dock,
+	Farm,
+	Studio,
+	Salon,
+	Bank,
+	Transit,
+	Construction,
+	FireStation
 };
 
 UENUM(BlueprintType)
@@ -76,7 +93,8 @@ struct PUFFERSCLUB_API FPuffersLifePlace
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
 	float Radius = 300.f;
 
-	// Rough number of residents who live or work here. 0 = no limit.
+	// Homes: how many residents live here relative to other homes (an apartment tower might be 400, a house 4).
+	// 0 counts as 1. Workplaces never fill up: every job site hires without limit.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
 	int32 Capacity = 0;
 
@@ -136,7 +154,27 @@ struct PUFFERSCLUB_API FPuffersScheduleBlock
 	float Chance = 1.f;
 };
 
-// A kind of resident: their job and the shape of their day.
+// A shift pattern for a job. The resident's whole day (sleep included) moves by StartOffset, so a night-shift
+// bartender sleeps through the morning.
+USTRUCT(BlueprintType)
+struct PUFFERSCLUB_API FPuffersJobShift
+{
+	GENERATED_BODY()
+
+	// Shown in the job title, e.g. "Night" gives "Line Cook (Night shift)". Empty = not shown.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
+	FString Name;
+
+	// Hours (0-24) the whole day moves later.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
+	float StartOffset = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
+	float Weight = 1.f;
+};
+
+// A kind of resident: their job and the shape of their day. There is no limit on how many there are:
+// Life.json holds the core set and every file in Content/Data/Life/Jobs/ adds more.
 USTRUCT(BlueprintType)
 struct PUFFERSCLUB_API FPuffersLifeArchetype
 {
@@ -151,6 +189,19 @@ struct PUFFERSCLUB_API FPuffersLifeArchetype
 	// Kind of place they work at. Street = no fixed workplace.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
 	EPuffersPlaceKind WorkKind = EPuffersPlaceKind::Work;
+
+	// Titles residents with this job can hold (e.g. Line Cook, Sous Chef, Head Chef). One is picked per
+	// resident. Empty = JobTitle.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
+	TArray<FString> Titles;
+
+	// Shift patterns, picked by weight per resident. Empty = one day shift.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
+	TArray<FPuffersJobShift> Shifts;
+
+	// Group for menus and stats, e.g. "City services".
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
+	FString Sector;
 
 	// Relative share of the population.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
@@ -196,6 +247,14 @@ struct PUFFERSCLUB_API FPuffersResident
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
 	int32 Seed = 0;
+
+	// Their own title (from the archetype's Titles and shift). Empty = the archetype's JobTitle.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
+	FString JobTitle;
+
+	// Minutes (0-1439) their whole day runs later than the archetype's schedule (night shifts).
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
+	int32 ShiftMinutes = 0;
 };
 
 // One stretch of a resident's day, resolved to a real place.
@@ -277,8 +336,10 @@ struct PUFFERSCLUB_API FPuffersLifeSettings
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
 	float StartHour = 8.f;
 
+	// Generated residents. A million is fine: residents are worked out from their number when needed and
+	// only the ones near a player (or followed) are kept in memory. See Docs/NPCLife.md, "A million residents".
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
-	int32 Population = 200;
+	int32 Population = 1000000;
 
 	// Fixed so the same people live in the same homes every session.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
@@ -294,6 +355,24 @@ struct PUFFERSCLUB_API FPuffersLifeSettings
 	// Most resident bodies alive at once. The City Sample Mass crowd fills the rest of the streets.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
 	int32 MaxBodies = 40;
+
+	// Residents checked for a body per update (every half second). Higher finds people faster, costs more.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
+	int32 CandidatesPerTick = 600;
+
+	// Day plans built per update at most (the rest wait for the next one).
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
+	int32 PlanBuildsPerTick = 120;
+
+	// Residents kept in memory with a built plan. Past this, the ones least recently near anyone are dropped
+	// (their day carries on; it's rebuilt from their number when needed).
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
+	int32 PlanCacheSize = 6000;
+
+	// Build, in the background, a list of who works at or visits each place, so people at a workplace or bar
+	// near a player are found, not only people who live nearby. About 20 bytes per resident.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")
+	bool bVisitorIndex = true;
 
 	// Body walking speed, cm/s of real time.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Life")

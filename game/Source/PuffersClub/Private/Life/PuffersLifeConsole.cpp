@@ -107,24 +107,69 @@ namespace PuffersLifeConsole
 			}
 		}));
 
-	FAutoConsoleCommandWithWorldAndArgs CmdList(TEXT("puffers.Life.List"), TEXT("List residents near you and what they're doing."),
+	FAutoConsoleCommandWithWorldAndArgs CmdList(TEXT("puffers.Life.List"), TEXT("List residents near you (the ones with bodies) and what they're doing."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>&, UWorld* World)
 		{
 			UPuffersLifeSubsystem* L = Life(World);
 			if (!L) { return; }
-			FString Text = FString::Printf(TEXT("%d residents. %s\n"), L->GetResidentCount(), *L->GetClockText());
-			int32 Shown = 0;
-			for (int32 i = 0; i < L->GetResidentCount() && Shown < 25; ++i)
+			const TArray<FName> Near = L->GetResidentsWithBodies();
+			FString Text = FString::Printf(TEXT("%d residents in the city, %d near you. %s\n"), L->GetResidentCount(), Near.Num(), *L->GetClockText());
+			for (int32 i = 0; i < Near.Num() && i < 25; ++i)
 			{
 				FPuffersResidentStatus S;
-				if (L->GetResidentStatus(*FString::Printf(TEXT("R_%04d"), i), S) && S.Body)
+				if (L->GetResidentStatus(Near[i], S))
 				{
 					Text += FString::Printf(TEXT("  %s  %s (%s): %s @ %s\n"), *S.Resident.Id.ToString(), *S.Resident.Name, *S.JobTitle,
 						*FPuffersLifeRules::ActivityName(S.Now.Activity), *S.Now.Place.ToString());
-					++Shown;
 				}
 			}
 			Say(Text);
+		}));
+
+	FAutoConsoleCommandWithWorldAndArgs CmdStats(TEXT("puffers.Life.Stats"), TEXT("Population, jobs, memory and talk provider."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>&, UWorld* World)
+		{
+			if (UPuffersLifeSubsystem* L = Life(World)) { Say(L->GetStatsText()); }
+		}));
+
+	FAutoConsoleCommandWithWorldAndArgs CmdJobs(TEXT("puffers.Life.Jobs"),
+		TEXT("List job types: puffers.Life.Jobs [filter]. Add more by dropping files in Content/Data/Life/Jobs."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			UPuffersLifeSubsystem* L = Life(World);
+			if (!L) { return; }
+			const FString Filter = FString::Join(Args, TEXT(" "));
+			FString Text = FString::Printf(TEXT("%d jobs from %d job types\n"), L->GetJobCount(), L->GetJobs().Num());
+			int32 Shown = 0;
+			for (const FPuffersLifeArchetype& Job : L->GetJobs())
+			{
+				const FString Titles = Job.Titles.Num() ? FString::Join(Job.Titles, TEXT(", ")) : Job.JobTitle;
+				const FString Line = FString::Printf(TEXT("  %s [%s] at %s: %s\n"), *Job.Id.ToString(), *Job.Sector,
+					*FPuffersLifeRules::PlaceKindName(Job.WorkKind), *Titles);
+				if (Filter.IsEmpty() || Line.Contains(Filter, ESearchCase::IgnoreCase))
+				{
+					if (++Shown <= 40) { Text += Line; }
+				}
+			}
+			if (Shown > 40) { Text += FString::Printf(TEXT("  ...and %d more\n"), Shown - 40); }
+			Say(Text);
+		}));
+
+	FAutoConsoleCommandWithWorldAndArgs CmdTalk(TEXT("puffers.Life.Talk"),
+		TEXT("Say something to the followed (or nearest) resident: puffers.Life.Talk how's work?"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			UPuffersLifeSubsystem* L = Life(World);
+			if (!L) { return; }
+			const APlayerController* PC = World->GetFirstPlayerController();
+			APawn* Me = PC ? PC->GetPawn() : nullptr;
+			FName Id = L->GetFollowed();
+			if (Id.IsNone() && Me) { Id = L->FindNearestResident(Me->GetActorLocation()); }
+			if (Id.IsNone()) { Say(TEXT("Nobody near you to talk to.")); return; }
+			L->bShowTalkOnScreen = true;
+			const FString Line = Args.Num() ? FString::Join(Args, TEXT(" ")) : FString(TEXT("Hey, how's it going?"));
+			Say(FString::Printf(TEXT("You: %s"), *Line), FColor::White);
+			L->TalkTo(Id, Line, Me);
 		}));
 
 	FAutoConsoleCommandWithWorldAndArgs CmdReload(TEXT("puffers.Life.Reload"), TEXT("Reload Content/Data/Life/Life.json and the level's places and paths."),

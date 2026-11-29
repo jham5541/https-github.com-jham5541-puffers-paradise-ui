@@ -136,6 +136,10 @@ namespace PuffersLife
 		{
 			End = Start + 1;
 		}
+		// Night shifts: the whole day runs later. Kept positive so it only ever spills into later days.
+		const int32 Shift = ((Resident.ShiftMinutes % FPuffersLifeRules::MinutesPerDay) + FPuffersLifeRules::MinutesPerDay) % FPuffersLifeRules::MinutesPerDay;
+		Start += Shift;
+		End += Shift;
 		Out.bRuns = true;
 		Out.Start = Start;
 		Out.End = End;
@@ -198,9 +202,10 @@ bool FPuffersLifeRules::BlockRunsOn(const FPuffersScheduleBlock& Block, int32 Da
 	}
 }
 
-EPuffersLifeActivity FPuffersLifeRules::DefaultActivityAt(int32 MinuteOfDay)
+EPuffersLifeActivity FPuffersLifeRules::DefaultActivityAt(int32 MinuteOfDay, int32 ShiftMinutes)
 {
-	return (MinuteOfDay < 7 * 60 || MinuteOfDay >= 23 * 60) ? EPuffersLifeActivity::Sleep : EPuffersLifeActivity::Home;
+	const int32 M = (((MinuteOfDay - ShiftMinutes) % MinutesPerDay) + MinutesPerDay) % MinutesPerDay;
+	return (M < 7 * 60 || M >= 23 * 60) ? EPuffersLifeActivity::Sleep : EPuffersLifeActivity::Home;
 }
 
 FPuffersLifePlan FPuffersLifeRules::BuildDay(const FPuffersResident& Resident, const FPuffersLifeArchetype& Archetype,
@@ -208,13 +213,14 @@ FPuffersLifePlan FPuffersLifeRules::BuildDay(const FPuffersResident& Resident, c
 {
 	using namespace PuffersLife;
 
-	// 1. Paint each minute with the block that owns it. Yesterday first (only its part past midnight
-	//    lands on today), then today, so today's later blocks win.
+	// 1. Paint each minute with the block that owns it. Earlier days first (only their part past midnight
+	//    lands on today; a night shift plus a late block can reach two days on), then today, so today's later
+	//    blocks win.
 	struct FPaint { int32 Block = INDEX_NONE; int32 DayOffset = 0; };
 	TArray<FPaint> Minutes;
 	Minutes.SetNum(MinutesPerDay);
 
-	for (int32 DayOffset = -1; DayOffset <= 0; ++DayOffset)
+	for (int32 DayOffset = -2; DayOffset <= 0; ++DayOffset)
 	{
 		for (int32 b = 0; b < Archetype.Blocks.Num(); ++b)
 		{
@@ -240,10 +246,10 @@ FPuffersLifePlan FPuffersLifeRules::BuildDay(const FPuffersResident& Resident, c
 	for (int32 m = 0; m < MinutesPerDay;)
 	{
 		const FPaint Key = Minutes[m];
-		const EPuffersLifeActivity DefaultAct = DefaultActivityAt(m);
+		const EPuffersLifeActivity DefaultAct = DefaultActivityAt(m, Resident.ShiftMinutes);
 		int32 n = m + 1;
 		while (n < MinutesPerDay && Minutes[n].Block == Key.Block && Minutes[n].DayOffset == Key.DayOffset
-			&& (Key.Block != INDEX_NONE || DefaultActivityAt(n) == DefaultAct))
+			&& (Key.Block != INDEX_NONE || DefaultActivityAt(n, Resident.ShiftMinutes) == DefaultAct))
 		{
 			++n;
 		}
@@ -429,12 +435,23 @@ int32 FPuffersLifeRules::TravelMinutes(const FPuffersLifeWorld& World, const FPu
 	{
 		return 0;
 	}
-	TArray<FVector> Points;
-	if (!FindRoute(World, From, To, Points))
+	const TPair<FName, FName> Key(From, To);
+	float Length = 0.f;
+	if (const float* Cached = World.RouteLengthCache.Find(Key))
 	{
-		return 0;
+		Length = *Cached;
 	}
-	const float Meters = FPuffersPolyline(Points).Length() / 100.f;
+	else
+	{
+		TArray<FVector> Points;
+		if (!FindRoute(World, From, To, Points))
+		{
+			return 0;
+		}
+		Length = FPuffersPolyline(Points).Length();
+		World.RouteLengthCache.Add(Key, Length);
+	}
+	const float Meters = Length / 100.f;
 	return FMath::Max(1, FMath::CeilToInt(Meters / FMath::Max(1.f, Settings.TravelMetersPerMinute)));
 }
 
@@ -461,105 +478,317 @@ FVector FPuffersLifeRules::AbstractLocation(const FPuffersLifePlan& Plan, const 
 	return FVector::ZeroVector;
 }
 
-TArray<FPuffersResident> FPuffersLifeRules::GeneratePopulation(const TArray<FPuffersLifeArchetype>& Archetypes,
-	const FPuffersLifeWorld& World, const FPuffersLifeSettings& Settings,
-	const TArray<FString>& FirstNames, const TArray<FString>& LastNames)
+// ---------------------------------------------------------------------------------------------------------
+// Census: a million residents without holding them
+
+void FPuffersLifeCensus::Build(const FPuffersLifeWorld& World, const TArray<FPuffersLifeArchetype>& Archetypes, const FPuffersLifeSettings& Settings)
 {
-	TArray<FPuffersResident> Out;
-	const TArray<FName> Homes = World.PlacesOfKind(EPuffersPlaceKind::Home);
-	float TotalWeight = 0.f;
+	PoolCache.Reset();
+	KindCache.Reset();
+	Population = FMath::Max(0, Settings.Population);
+	NeighborhoodRadius = Settings.NeighborhoodRadius;
+	Homes = World.PlacesOfKind(EPuffersPlaceKind::Home);
+
+	// Homes share the population by size (Capacity), so towers hold hundreds and houses a few.
+	double Total = 0.0;
+	for (const FName& Id : Homes)
+	{
+		Total += FMath::Max(1, World.Places[Id].Capacity);
+	}
+	HomeEnd.Reset(Homes.Num());
+	double Running = 0.0;
+	for (const FName& Id : Homes)
+	{
+		Running += FMath::Max(1, World.Places[Id].Capacity);
+		HomeEnd.Add((int32)FMath::Min<double>(Population, FMath::FloorToDouble(Population * (Running / Total))));
+	}
+	if (HomeEnd.Num())
+	{
+		HomeEnd.Last() = Population;
+	}
+
+	ArchetypeEnd.Reset(Archetypes.Num());
+	float Weight = 0.f;
 	for (const FPuffersLifeArchetype& A : Archetypes)
 	{
-		TotalWeight += FMath::Max(0.f, A.Weight);
+		Weight += FMath::Max(0.f, A.Weight);
+		ArchetypeEnd.Add(Weight);
 	}
-	if (Homes.Num() == 0 || TotalWeight <= 0.f)
+}
+
+int32 FPuffersLifeCensus::HomeIndexOf(int32 Resident) const
+{
+	return HomeEnd.Num() ? FMath::Clamp(Algo::UpperBound(HomeEnd, Resident), 0, HomeEnd.Num() - 1) : INDEX_NONE;
+}
+
+void FPuffersLifeCensus::HomeRange(int32 HomeIndex, int32& OutFirst, int32& OutEnd) const
+{
+	OutFirst = OutEnd = 0;
+	if (HomeEnd.IsValidIndex(HomeIndex))
 	{
-		return Out;
+		OutFirst = HomeIndex > 0 ? HomeEnd[HomeIndex - 1] : 0;
+		OutEnd = HomeEnd[HomeIndex];
 	}
+}
 
-	FRandomStream Stream(Settings.Seed);
-	TMap<FName, int32> Occupancy;
+int32 FPuffersLifeCensus::FindHome(FName Id) const
+{
+	const int32 Index = Algo::LowerBound(Homes, Id, [](const FName& A, const FName& B) { return A.LexicalLess(B); });
+	return Homes.IsValidIndex(Index) && Homes[Index] == Id ? Index : INDEX_NONE;
+}
 
-	auto HasRoom = [&](FName Id)
+const TArray<FName>& FPuffersLifeCensus::NearbyOfKind(const FPuffersLifeWorld& World, int32 HomeIndex, EPuffersPlaceKind Kind) const
+{
+	const int32 Key = HomeIndex * 256 + (int32)Kind;
+	if (const TArray<FName>* Found = PoolCache.Find(Key))
 	{
-		const FPuffersLifePlace* Place = World.FindPlace(Id);
-		return !Place || Place->Capacity <= 0 || Occupancy.FindRef(Id) < Place->Capacity;
-	};
-
-	// Nearby places first; pick randomly among those inside the neighbourhood, else among the closest 3.
-	auto PickNear = [&](EPuffersPlaceKind Kind, const FVector& Origin, bool bRespectCapacity) -> FName
+		return *Found;
+	}
+	const TArray<FName>* All = KindCache.Find((uint8)Kind);
+	if (!All)
 	{
-		TArray<FName> Options = World.PlacesOfKind(Kind);
-		if (bRespectCapacity)
-		{
-			Options.RemoveAll([&](const FName& Id) { return !HasRoom(Id); });
-		}
-		if (Options.Num() == 0)
-		{
-			return NAME_None;
-		}
+		All = &KindCache.Add((uint8)Kind, World.PlacesOfKind(Kind));
+	}
+	TArray<FName> Options = *All;
+	if (Homes.IsValidIndex(HomeIndex) && Options.Num() > 1)
+	{
+		const FVector Origin = World.Places[Homes[HomeIndex]].Location;
 		Options.StableSort([&](const FName& L, const FName& R)
 		{
 			return FVector::DistSquared(World.Places[L].Location, Origin) < FVector::DistSquared(World.Places[R].Location, Origin);
 		});
 		int32 InRange = 0;
-		while (InRange < Options.Num() && FVector::Dist(World.Places[Options[InRange]].Location, Origin) <= Settings.NeighborhoodRadius)
+		while (InRange < Options.Num() && InRange < 16 && FVector::Dist(World.Places[Options[InRange]].Location, Origin) <= NeighborhoodRadius)
 		{
 			++InRange;
 		}
-		const int32 Pool = InRange > 0 ? InRange : FMath::Min(3, Options.Num());
-		return Options[Stream.RandHelper(Pool)];
+		Options.SetNum(InRange > 0 ? InRange : FMath::Min(3, Options.Num()));
+	}
+	return PoolCache.Add(Key, MoveTemp(Options));
+}
+
+FPuffersLifeCensus FPuffersLifeCensus::CloneEmpty() const
+{
+	FPuffersLifeCensus Copy;
+	Copy.Population = Population;
+	Copy.Homes = Homes;
+	Copy.HomeEnd = HomeEnd;
+	Copy.ArchetypeEnd = ArchetypeEnd;
+	Copy.NeighborhoodRadius = NeighborhoodRadius;
+	return Copy;
+}
+
+TArrayView<const int32> FPuffersLifeVisitorIndex::At(FName Place) const
+{
+	const int32* Index = PlaceIndex.Find(Place);
+	if (!Index || !Start.IsValidIndex(*Index + 1))
+	{
+		return TArrayView<const int32>();
+	}
+	return TArrayView<const int32>(Residents.GetData() + Start[*Index], Start[*Index + 1] - Start[*Index]);
+}
+
+FName FPuffersLifeRules::ResidentId(int32 Number)
+{
+	return *FString::Printf(TEXT("R_%07d"), Number);
+}
+
+int32 FPuffersLifeRules::ResidentNumber(FName Id)
+{
+	const FString S = Id.ToString();
+	if (!S.StartsWith(TEXT("R_")) || S.Len() < 3)
+	{
+		return INDEX_NONE;
+	}
+	const FString Digits = S.RightChop(2);
+	for (const TCHAR C : Digits)
+	{
+		if (!FChar::IsDigit(C))
+		{
+			return INDEX_NONE;
+		}
+	}
+	const int64 Value = FCString::Atoi64(*Digits);
+	return Value >= 0 && Value <= MAX_int32 ? (int32)Value : INDEX_NONE;
+}
+
+int32 FPuffersLifeRules::ArchetypeIndexFor(int32 Number, const FPuffersLifeSettings& Settings, const FPuffersLifeCensus& Census)
+{
+	if (!Census.IsValid())
+	{
+		return INDEX_NONE;
+	}
+	FRandomStream Stream(PuffersLife::Mix(Settings.Seed, Number, 17));
+	const float Roll = Stream.FRand() * Census.ArchetypeEnd.Last();
+	return FMath::Clamp(Algo::UpperBound(Census.ArchetypeEnd, Roll), 0, Census.ArchetypeEnd.Num() - 1);
+}
+
+FPuffersResident FPuffersLifeRules::MakeResident(int32 Number, const TArray<FPuffersLifeArchetype>& Archetypes,
+	const FPuffersLifeWorld& World, const FPuffersLifeSettings& Settings, const FPuffersLifeCensus& Census,
+	const TArray<FString>& FirstNames, const TArray<FString>& LastNames, bool bWithName)
+{
+	using namespace PuffersLife;
+	FPuffersResident R;
+	R.Id = ResidentId(Number);
+	const int32 ArchIdx = ArchetypeIndexFor(Number, Settings, Census);
+	if (!Archetypes.IsValidIndex(ArchIdx))
+	{
+		return R;
+	}
+	const FPuffersLifeArchetype& Arch = Archetypes[ArchIdx];
+	R.Archetype = Arch.Id;
+
+	FRandomStream Stream(Mix(Settings.Seed, Number, 29));
+	R.Seed = Stream.RandHelper(MAX_int32);
+
+	const int32 HomeIdx = Census.HomeIndexOf(Number);
+	R.Home = Census.Homes.IsValidIndex(HomeIdx) ? Census.Homes[HomeIdx] : NAME_None;
+
+	auto Pick = [&](EPuffersPlaceKind Kind) -> FName
+	{
+		const TArray<FName>& Pool = Census.NearbyOfKind(World, HomeIdx, Kind);
+		return Pool.Num() ? Pool[Stream.RandHelper(Pool.Num())] : NAME_None;
 	};
 
-	for (int32 i = 0; i < Settings.Population; ++i)
+	// Workplaces never fill up. If the map has nowhere of the job's own kind yet, they work at a generic job
+	// site, and failing that out on the street.
+	if (Arch.WorkKind != EPuffersPlaceKind::Home && Arch.WorkKind != EPuffersPlaceKind::Street)
 	{
-		// Archetype by weight.
-		float Roll = Stream.FRand() * TotalWeight;
-		int32 ArchIdx = 0;
-		for (; ArchIdx < Archetypes.Num() - 1; ++ArchIdx)
+		R.Work = Pick(Arch.WorkKind);
+		if (R.Work.IsNone() && Arch.WorkKind != EPuffersPlaceKind::Work)
 		{
-			Roll -= FMath::Max(0.f, Archetypes[ArchIdx].Weight);
+			R.Work = Pick(EPuffersPlaceKind::Work);
+		}
+	}
+
+	for (const FPuffersScheduleBlock& Block : Arch.Blocks)
+	{
+		if (Block.Place == EPuffersPlaceKind::Home || Block.Place == EPuffersPlaceKind::Work || R.Favorites.Contains(Block.Place))
+		{
+			continue;
+		}
+		const FName Fav = Pick(Block.Place);
+		if (!Fav.IsNone())
+		{
+			R.Favorites.Add(Block.Place, Fav);
+		}
+	}
+
+	// Title and shift.
+	FString Title = Arch.Titles.Num() ? Arch.Titles[Stream.RandHelper(Arch.Titles.Num())] : Arch.JobTitle;
+	if (Arch.Shifts.Num())
+	{
+		float Total = 0.f;
+		for (const FPuffersJobShift& S : Arch.Shifts) { Total += FMath::Max(0.f, S.Weight); }
+		float Roll = Stream.FRand() * Total;
+		int32 Pick2 = 0;
+		for (; Pick2 < Arch.Shifts.Num() - 1; ++Pick2)
+		{
+			Roll -= FMath::Max(0.f, Arch.Shifts[Pick2].Weight);
 			if (Roll < 0.f) { break; }
 		}
-		const FPuffersLifeArchetype& Arch = Archetypes[ArchIdx];
-
-		FPuffersResident R;
-		R.Id = *FString::Printf(TEXT("R_%04d"), i);
-		R.Archetype = Arch.Id;
-		R.Seed = Stream.RandHelper(MAX_int32);
-
-		// Home: random with room, else any.
-		FName Home = NAME_None;
-		for (int32 Try = 0; Try < 8 && Home.IsNone(); ++Try)
+		const FPuffersJobShift& Shift = Arch.Shifts[Pick2];
+		R.ShiftMinutes = ((FMath::RoundToInt(Shift.StartOffset * 60.f) % MinutesPerDay) + MinutesPerDay) % MinutesPerDay;
+		if (!Shift.Name.IsEmpty())
 		{
-			const FName Candidate = Homes[Stream.RandHelper(Homes.Num())];
-			if (HasRoom(Candidate)) { Home = Candidate; }
+			Title = FString::Printf(TEXT("%s (%s shift)"), *Title, *Shift.Name);
 		}
-		R.Home = Home.IsNone() ? Homes[Stream.RandHelper(Homes.Num())] : Home;
-		Occupancy.FindOrAdd(R.Home)++;
-		const FVector HomeLoc = World.Places[R.Home].Location;
+	}
+	R.JobTitle = Title;
 
-		if (Arch.WorkKind != EPuffersPlaceKind::Home && Arch.WorkKind != EPuffersPlaceKind::Street)
-		{
-			R.Work = PickNear(Arch.WorkKind, HomeLoc, true);
-			if (R.Work.IsNone()) { R.Work = PickNear(Arch.WorkKind, HomeLoc, false); }
-			if (!R.Work.IsNone()) { Occupancy.FindOrAdd(R.Work)++; }
-		}
+	if (bWithName)
+	{
+		R.Name = ResidentName(Number, Settings, FirstNames, LastNames);
+	}
+	return R;
+}
 
-		for (const FPuffersScheduleBlock& Block : Arch.Blocks)
+FString FPuffersLifeRules::ResidentName(int32 Number, const FPuffersLifeSettings& Settings, const TArray<FString>& FirstNames, const TArray<FString>& LastNames)
+{
+	// Own stream so names can be searched without rolling the rest of the resident.
+	FRandomStream Names(PuffersLife::Mix(Settings.Seed, Number, 41));
+	const FString First = FirstNames.Num() ? FirstNames[Names.RandHelper(FirstNames.Num())] : TEXT("Resident");
+	const FString Last = LastNames.Num() ? LastNames[Names.RandHelper(LastNames.Num())] : FString::FromInt(Number);
+	return First + TEXT(" ") + Last;
+}
+
+FPuffersLifeVisitorIndex FPuffersLifeRules::BuildVisitorIndex(const TArray<FPuffersLifeArchetype>& Archetypes,
+	const FPuffersLifeWorld& World, const FPuffersLifeSettings& Settings, const FPuffersLifeCensus& Census)
+{
+	FPuffersLifeVisitorIndex Out;
+	TArray<FName> Order;
+	World.Places.GetKeys(Order);
+	Order.Sort([](const FName& A, const FName& B) { return A.LexicalLess(B); });
+	for (int32 i = 0; i < Order.Num(); ++i)
+	{
+		Out.PlaceIndex.Add(Order[i], i);
+	}
+
+	// Two passes (count, then fill) so the only big allocation is the final list.
+	TArray<int32> Counts;
+	Counts.SetNumZeroed(Order.Num() + 1);
+	const TArray<FString> NoNames;
+	auto ForEachTie = [&](int32 Number, auto&& Fn)
+	{
+		const FPuffersResident R = MakeResident(Number, Archetypes, World, Settings, Census, NoNames, NoNames, false);
+		TArray<int32, TInlineAllocator<8>> Seen;
+		auto Add = [&](FName Place)
 		{
-			if (Block.Place == EPuffersPlaceKind::Home || Block.Place == EPuffersPlaceKind::Work || R.Favorites.Contains(Block.Place))
+			if (const int32* Index = Out.PlaceIndex.Find(Place); Index && !Seen.Contains(*Index))
 			{
-				continue;
+				Seen.Add(*Index);
+				Fn(*Index);
 			}
-			const FName Fav = PickNear(Block.Place, HomeLoc, false);
-			if (!Fav.IsNone()) { R.Favorites.Add(Block.Place, Fav); }
+		};
+		Add(R.Work);
+		for (const TPair<EPuffersPlaceKind, FName>& Fav : R.Favorites)
+		{
+			Add(Fav.Value);
 		}
+	};
+	for (int32 n = 0; n < Census.Population; ++n)
+	{
+		ForEachTie(n, [&](int32 Place) { ++Counts[Place]; });
+	}
+	Out.Start.SetNumZeroed(Order.Num() + 1);
+	for (int32 i = 0; i < Order.Num(); ++i)
+	{
+		Out.Start[i + 1] = Out.Start[i] + Counts[i];
+	}
+	Out.Residents.SetNumUninitialized(Out.Start.Last());
+	TArray<int32> Cursor = Out.Start;
+	for (int32 n = 0; n < Census.Population; ++n)
+	{
+		ForEachTie(n, [&](int32 Place) { Out.Residents[Cursor[Place]++] = n; });
+	}
+	return Out;
+}
 
-		const FString First = FirstNames.Num() ? FirstNames[Stream.RandHelper(FirstNames.Num())] : TEXT("Resident");
-		const FString Last = LastNames.Num() ? LastNames[Stream.RandHelper(LastNames.Num())] : FString::FromInt(i);
-		R.Name = First + TEXT(" ") + Last;
-		Out.Add(R);
+int32 FPuffersLifeRules::CountJobs(const TArray<FPuffersLifeArchetype>& Archetypes)
+{
+	int32 Count = 0;
+	for (const FPuffersLifeArchetype& A : Archetypes)
+	{
+		Count += FMath::Max(1, A.Titles.Num()) * FMath::Max(1, A.Shifts.Num());
+	}
+	return Count;
+}
+
+TArray<FPuffersResident> FPuffersLifeRules::GeneratePopulation(const TArray<FPuffersLifeArchetype>& Archetypes,
+	const FPuffersLifeWorld& World, const FPuffersLifeSettings& Settings,
+	const TArray<FString>& FirstNames, const TArray<FString>& LastNames)
+{
+	TArray<FPuffersResident> Out;
+	FPuffersLifeCensus Census;
+	Census.Build(World, Archetypes, Settings);
+	if (!Census.IsValid())
+	{
+		return Out;
+	}
+	Out.Reserve(Census.Population);
+	for (int32 i = 0; i < Census.Population; ++i)
+	{
+		Out.Add(MakeResident(i, Archetypes, World, Settings, Census, FirstNames, LastNames));
 	}
 	return Out;
 }
@@ -601,6 +830,14 @@ TArray<FString> FPuffersLifeRules::Validate(const FPuffersLifeArchetype& Archety
 			Errors.Add(FString::Printf(TEXT("%s block %d: same hours and days as an earlier block"), *Archetype.Id.ToString(), i));
 		}
 		Seen.Add(Key);
+	}
+	for (int32 i = 0; i < Archetype.Shifts.Num(); ++i)
+	{
+		const FPuffersJobShift& Shift = Archetype.Shifts[i];
+		if (Shift.StartOffset < 0.f || Shift.StartOffset > 24.f || Shift.Weight < 0.f)
+		{
+			Errors.Add(FString::Printf(TEXT("%s shift %d: offset must be 0-24 hours and weight 0 or more"), *Archetype.Id.ToString(), i));
+		}
 	}
 	return Errors;
 }

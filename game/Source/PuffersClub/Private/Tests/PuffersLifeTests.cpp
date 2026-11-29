@@ -3,6 +3,8 @@
 #include "Misc/AutomationTest.h"
 #include "Life/PuffersLifeRules.h"
 #include "Cinematics/PuffersRailShot.h"
+#include "Life/PuffersResidentTalk.h"
+#include "HAL/FileManager.h"
 #include "JsonObjectConverter.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -253,11 +255,41 @@ bool FPuffersLifeDataTest::RunTest(const FString& Parameters)
 	{
 		FJsonObjectConverter::JsonArrayToUStruct(*Values, &Archetypes);
 	}
+	// Job files add more; there's no cap on how many.
+	TArray<FString> JobFiles;
+	const FString JobsDir = FPaths::ProjectContentDir() / TEXT("Data/Life/Jobs");
+	IFileManager::Get().FindFiles(JobFiles, *(JobsDir / TEXT("*.json")), true, false);
+	for (const FString& File : JobFiles)
+	{
+		FString JobJson;
+		TSharedPtr<FJsonObject> JobRoot;
+		TestTrue(*FString::Printf(TEXT("Jobs/%s loads"), *File), FFileHelper::LoadFileToString(JobJson, *(JobsDir / File)));
+		const TSharedRef<TJsonReader<>> JobReader = TJsonReaderFactory<>::Create(JobJson);
+		if (TestTrue(*FString::Printf(TEXT("Jobs/%s parses"), *File), FJsonSerializer::Deserialize(JobReader, JobRoot) && JobRoot.IsValid()))
+		{
+			const TArray<TSharedPtr<FJsonValue>>* JobValues = nullptr;
+			TArray<FPuffersLifeArchetype> More;
+			if (JobRoot->TryGetArrayField(TEXT("Archetypes"), JobValues))
+			{
+				FJsonObjectConverter::JsonArrayToUStruct(*JobValues, &More);
+			}
+			Archetypes.Append(More);
+		}
+	}
 	TestTrue(TEXT("Has archetypes"), Archetypes.Num() >= 5);
+	TestTrue(TEXT("Job catalog is big (titles x shifts)"), FPuffersLifeRules::CountJobs(Archetypes) >= 300);
+	TSet<FName> Ids;
+	for (const FPuffersLifeArchetype& Arch : Archetypes)
+	{
+		bool bDup = false;
+		Ids.Add(Arch.Id, &bDup);
+		TestFalse(*FString::Printf(TEXT("Job id %s is unique"), *Arch.Id.ToString()), bDup);
+	}
 
 	// Every archetype builds a full day for every day of the week in a world that has every kind of place.
 	FPuffersLifeWorld World;
-	for (int32 k = 0; k <= (int32)EPuffersPlaceKind::Street; ++k)
+	const int32 KindCount = StaticEnum<EPuffersPlaceKind>()->NumEnums() - 1; // minus the generated _MAX
+	for (int32 k = 0; k < KindCount; ++k)
 	{
 		FPuffersLifePlace P;
 		P.Id = *FString::Printf(TEXT("P%d"), k);
@@ -283,10 +315,20 @@ bool FPuffersLifeDataTest::RunTest(const FString& Parameters)
 		R.Home = TEXT("P0");
 		R.Work = Arch.WorkKind == EPuffersPlaceKind::Street ? NAME_None : *FString::Printf(TEXT("P%d"), (int32)Arch.WorkKind);
 		R.Seed = 99;
-		for (int32 Day = 0; Day < 7; ++Day)
+		TArray<int32> ShiftMinutes = { 0 };
+		for (const FPuffersJobShift& Shift : Arch.Shifts)
 		{
-			const FPuffersLifePlan Plan = FPuffersLifeRules::BuildDay(R, Arch, World, Settings, Day);
-			TestTrue(*FString::Printf(TEXT("%s day %d covers 24 hours"), *Arch.Id.ToString(), Day), PuffersLifeTests::Contiguous(Plan));
+			TestTrue(*FString::Printf(TEXT("%s shift offset is 0-24"), *Arch.Id.ToString()), Shift.StartOffset >= 0.f && Shift.StartOffset <= 24.f);
+			ShiftMinutes.AddUnique(FMath::RoundToInt(Shift.StartOffset * 60.f) % FPuffersLifeRules::MinutesPerDay);
+		}
+		for (const int32 Shift : ShiftMinutes)
+		{
+			R.ShiftMinutes = Shift;
+			for (int32 Day = 0; Day < 7; ++Day)
+			{
+				const FPuffersLifePlan Plan = FPuffersLifeRules::BuildDay(R, Arch, World, Settings, Day);
+				TestTrue(*FString::Printf(TEXT("%s (shift +%d min) day %d covers 24 hours"), *Arch.Id.ToString(), Shift, Day), PuffersLifeTests::Contiguous(Plan));
+			}
 		}
 	}
 	TestTrue(TEXT("Population uses several archetypes"), Used.Num() >= 3);
@@ -316,6 +358,157 @@ bool FPuffersLifeClipNamesTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Then by activity"), Names[1], FName(TEXT("Activity_Work")));
 	TestEqual(TEXT("Then idle"), Names[2], FName(TEXT("Idle")));
 	TestEqual(TEXT("Clock text"), FPuffersLifeRules::FormatMinute(7 * 60 + 5), FString(TEXT("07:05")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuffersLifeMillionTest, "Puffers.Life.Population.MillionOnDemand",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPuffersLifeMillionTest::RunTest(const FString& Parameters)
+{
+	using namespace PuffersLifeTests;
+	FPuffersLifeWorld World = MakeWorld();
+	FPuffersLifePlace Tower = Place(TEXT("Tower"), EPuffersPlaceKind::Home, FVector(1000, 0, 0));
+	Tower.Capacity = 300;
+	World.Places.Add(Tower.Id, Tower);
+	World.Places[TEXT("Home")].Capacity = 100;
+	FPuffersLifeSettings Settings;
+	Settings.Population = 1000000;
+	const TArray<FPuffersLifeArchetype> Archetypes = { OfficeArchetype() };
+	FPuffersLifeCensus Census;
+	Census.Build(World, Archetypes, Settings);
+
+	TestTrue(TEXT("Census is valid"), Census.IsValid());
+	TestEqual(TEXT("Two homes"), Census.Homes.Num(), 2);
+	int32 First = 0, End = 0;
+	Census.HomeRange(Census.FindHome(TEXT("Tower")), First, End);
+	TestEqual(TEXT("The tower (3x the size) holds three quarters"), End - First, 750000);
+	Census.HomeRange(Census.FindHome(TEXT("Home")), First, End);
+	TestEqual(TEXT("Every resident has a home"), End - First + 750000, 1000000);
+
+	const FPuffersResident Last = FPuffersLifeRules::MakeResident(999999, Archetypes, World, Settings, Census, { TEXT("Dana") }, { TEXT("Reyes") });
+	const FPuffersResident Again = FPuffersLifeRules::MakeResident(999999, Archetypes, World, Settings, Census, { TEXT("Dana") }, { TEXT("Reyes") });
+	TestEqual(TEXT("Resident one million has an id"), Last.Id, FName(TEXT("R_0999999")));
+	TestEqual(TEXT("Id maps back to the number"), FPuffersLifeRules::ResidentNumber(Last.Id), 999999);
+	TestEqual(TEXT("Not a generated id"), FPuffersLifeRules::ResidentNumber(TEXT("Saul")), (int32)INDEX_NONE);
+	TestEqual(TEXT("Same number, same person"), Last.Seed, Again.Seed);
+	TestEqual(TEXT("Last resident lives in the tower"), Last.Home, FName(TEXT("Tower")));
+	TestEqual(TEXT("Works at the office"), Last.Work, FName(TEXT("Office")));
+	TestEqual(TEXT("Name matches the cheap name roll"), Last.Name, FPuffersLifeRules::ResidentName(999999, Settings, { TEXT("Dana") }, { TEXT("Reyes") }));
+
+	// Workplaces never fill up: everyone who works gets the office, however many there are.
+	int32 AtOffice = 0;
+	for (int32 n = 0; n < 2000; ++n)
+	{
+		AtOffice += FPuffersLifeRules::MakeResident(n * 499, Archetypes, World, Settings, Census, {}, {}, false).Work == TEXT("Office") ? 1 : 0;
+	}
+	TestEqual(TEXT("No job limit at a workplace"), AtOffice, 2000);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuffersLifeJobsTest, "Puffers.Life.Jobs.TitlesShiftsAndFallback",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPuffersLifeJobsTest::RunTest(const FString& Parameters)
+{
+	using namespace PuffersLifeTests;
+	const FPuffersLifeWorld World = MakeWorld(); // has no police station
+	FPuffersLifeSettings Settings;
+	Settings.Population = 500;
+
+	FPuffersLifeArchetype Cop = OfficeArchetype();
+	Cop.Id = TEXT("Cop");
+	Cop.WorkKind = EPuffersPlaceKind::Police;
+	Cop.Titles = { TEXT("Patrol Officer"), TEXT("Detective") };
+	FPuffersJobShift Day;
+	FPuffersJobShift Night;
+	Night.Name = TEXT("Night");
+	Night.StartOffset = 14.f;
+	Cop.Shifts = { Day, Night };
+	TestEqual(TEXT("2 titles x 2 shifts = 4 jobs"), FPuffersLifeRules::CountJobs({ Cop }), 4);
+
+	const TArray<FPuffersResident> People = FPuffersLifeRules::GeneratePopulation({ Cop }, World, Settings, {}, {});
+	int32 Nights = 0;
+	bool bAllAtOffice = true;
+	TSet<FString> Titles;
+	for (const FPuffersResident& R : People)
+	{
+		bAllAtOffice &= R.Work == TEXT("Office");
+		Titles.Add(R.JobTitle);
+		if (R.ShiftMinutes == 14 * 60)
+		{
+			++Nights;
+			TestTrue(TEXT("Night title says so"), R.JobTitle.EndsWith(TEXT("(Night shift)")));
+		}
+	}
+	TestTrue(TEXT("No police station: they work at a generic job site"), bAllAtOffice);
+	TestTrue(TEXT("Both shifts happen"), Nights > 50 && Nights < 450);
+	TestEqual(TEXT("All four titles show up"), Titles.Num(), 4);
+
+	// A night-shift worker works 23:00-07:00 and sleeps in the day.
+	FPuffersResident R = Resident();
+	R.ShiftMinutes = 14 * 60;
+	const FPuffersLifePlan Plan = FPuffersLifeRules::BuildDay(R, OfficeArchetype(), World, Settings, 1); // Tuesday
+	TestTrue(TEXT("Night plan covers 24 hours"), Contiguous(Plan));
+	const int32 At2am = FPuffersLifeRules::MomentIndexAt(Plan, 2 * 60);
+	TestTrue(TEXT("At work at 2am"), Plan.Moments.IsValidIndex(At2am) && Plan.Moments[At2am].Activity == EPuffersLifeActivity::Work);
+	TestTrue(TEXT("Asleep at 10am"), FPuffersLifeRules::DefaultActivityAt(10 * 60, R.ShiftMinutes) == EPuffersLifeActivity::Sleep);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuffersLifeVisitorTest, "Puffers.Life.Population.VisitorIndex",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPuffersLifeVisitorTest::RunTest(const FString& Parameters)
+{
+	using namespace PuffersLifeTests;
+	const FPuffersLifeWorld World = MakeWorld();
+	FPuffersLifeSettings Settings;
+	Settings.Population = 300;
+	const TArray<FPuffersLifeArchetype> Archetypes = { OfficeArchetype() };
+	FPuffersLifeCensus Census;
+	Census.Build(World, Archetypes, Settings);
+	const FPuffersLifeVisitorIndex Index = FPuffersLifeRules::BuildVisitorIndex(Archetypes, World, Settings, Census.CloneEmpty());
+	TestTrue(TEXT("Built"), Index.IsBuilt());
+	TestEqual(TEXT("Everyone works at the office"), Index.At(TEXT("Office")).Num(), 300);
+	TestEqual(TEXT("Everyone's favourite bar is the bar"), Index.At(TEXT("Bar")).Num(), 300);
+	TestEqual(TEXT("Homes aren't in the visitor list (the census knows them)"), Index.At(TEXT("Home")).Num(), 0);
+	TestEqual(TEXT("Unknown place is empty"), Index.At(TEXT("Nowhere")).Num(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuffersLifeTalkTest, "Puffers.Life.Talk.WrittenLinesFallback",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPuffersLifeTalkTest::RunTest(const FString& Parameters)
+{
+	FPuffersTalkSettings Talk;
+	FPuffersTalkLines Any;
+	Any.Lines = { TEXT("Hi, I'm {first}.") };
+	FPuffersTalkLines Work;
+	Work.Activity = TEXT("Work");
+	Work.Lines = { TEXT("Busy at {place}.") };
+	FPuffersTalkLines CopWork;
+	CopWork.Activity = TEXT("Work");
+	CopWork.Sector = TEXT("City services");
+	CopWork.Lines = { TEXT("Keep it moving, {job}'s orders.") };
+	Talk.Lines = { Any, Work, CopWork };
+
+	FPuffersResidentPersona P;
+	P.Name = TEXT("Dana Reyes");
+	P.JobTitle = TEXT("Patrol Officer");
+	P.Sector = TEXT("City services");
+	P.PlaceName = TEXT("Precinct 4");
+	P.Activity = EPuffersLifeActivity::Work;
+	P.Mood = TEXT("busy");
+	TestEqual(TEXT("Activity + sector wins"), UPuffersScriptedTalkProvider::PickLine(Talk, P, 0), FString(TEXT("Keep it moving, Patrol Officer's orders.")));
+	P.Sector = TEXT("Trades");
+	TestEqual(TEXT("Then activity"), UPuffersScriptedTalkProvider::PickLine(Talk, P, 0), FString(TEXT("Busy at Precinct 4.")));
+	P.Activity = EPuffersLifeActivity::Shop;
+	TestEqual(TEXT("Then anything"), UPuffersScriptedTalkProvider::PickLine(Talk, P, 3), FString(TEXT("Hi, I'm Dana.")));
+	TestTrue(TEXT("No lines at all still answers"), !UPuffersScriptedTalkProvider::PickLine(FPuffersTalkSettings(), P, 0).IsEmpty());
+	TestTrue(TEXT("Prompt names them and their job"), P.ToPrompt().Contains(TEXT("Dana Reyes")) && P.ToPrompt().Contains(TEXT("Patrol Officer")));
+	TestFalse(TEXT("No RTX check passes on this platform unless it's an RTX PC"), PLATFORM_MAC && UPuffersTalkProvider::HasNvidiaRtx());
 	return true;
 }
 

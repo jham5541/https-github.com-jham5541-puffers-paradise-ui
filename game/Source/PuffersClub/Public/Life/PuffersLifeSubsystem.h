@@ -1,24 +1,31 @@
 // NPC daily lives: the world clock, every resident's plan, and bodies for the residents near a player.
-// Residents far from everyone exist only as data and their day keeps moving on the clock. Near a player
+// The city holds Settings.Population residents (a million by default). None of them is stored: resident
+// number N is worked out from (Seed, N) when needed (FPuffersLifeRules::MakeResident), and only residents near
+// a player or being followed are kept, with their day plan. Far from everyone their day keeps moving on the
+// clock anyway, because it's a pure function of the time. Near a player
 // (or while being followed) they get a body that walks their paths and does their activities, so following
 // someone long enough shows their whole day: work life and private life.
 //
 // Console: puffers.Life.Follow [name|id|nearest], puffers.Life.Watch, puffers.Life.Unfollow,
 //          puffers.Life.Diary [name|id], puffers.Life.Time HH:MM, puffers.Life.Speed <game minutes per second>,
-//          puffers.Life.List, puffers.Life.Reload
+//          puffers.Life.List, puffers.Life.Stats, puffers.Life.Jobs, puffers.Life.Talk <line>, puffers.Life.Reload
 
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Life/PuffersLifeRules.h"
+#include "Life/PuffersResidentTalk.h"
+#include "Async/Future.h"
 #include "PuffersLifeSubsystem.generated.h"
 
 class APawn;
 class APuffersLifeSpot;
 class UAnimSequence;
 
+// Fires for residents that have a body or are followed (the rest have nobody to see it).
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FPuffersResidentActivityChanged, FName, ResidentId, EPuffersLifeActivity, Activity, FName, PlaceId);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_FiveParams(FPuffersResidentReplied, FName, ResidentId, int32, RequestId, const FString&, Text, bool, bSpoken, FName, Provider);
 
 USTRUCT(BlueprintType)
 struct PUFFERSCLUB_API FPuffersResidentStatus
@@ -78,8 +85,22 @@ public:
 	void SetClockSpeed(float GameMinutesPerSecond);
 
 	// ---- Residents ----
+	// Everyone in the city: the generated population plus authored residents.
 	UFUNCTION(BlueprintPure, Category = "Puffers|Life")
-	int32 GetResidentCount() const { return Residents.Num(); }
+	int32 GetResidentCount() const { return Census.Population + AuthoredResidents.Num(); }
+
+	// Residents that have a body right now.
+	UFUNCTION(BlueprintCallable, Category = "Puffers|Life")
+	TArray<FName> GetResidentsWithBodies() const;
+
+	// Every job in the catalog (Life.json plus Content/Data/Life/Jobs/*.json). No limit on how many.
+	const TArray<FPuffersLifeArchetype>& GetJobs() const { return Archetypes; }
+
+	UFUNCTION(BlueprintPure, Category = "Puffers|Life")
+	int32 GetJobCount() const { return FPuffersLifeRules::CountJobs(Archetypes); }
+
+	// One line on population, memory and the visitor index, for puffers.Life.Stats.
+	FString GetStatsText() const;
 
 	UFUNCTION(BlueprintCallable, Category = "Puffers|Life")
 	bool GetResidentStatus(FName ResidentId, FPuffersResidentStatus& OutStatus);
@@ -91,7 +112,8 @@ public:
 	// The moment a resident is in right now.
 	bool GetCurrentMoment(FName ResidentId, FPuffersLifeMoment& OutMoment, int32& OutDay);
 
-	// Finds by id, or by full or partial name (case-insensitive).
+	// Finds by id, or by full or partial name (case-insensitive). Names are checked among residents in memory
+	// first, then across the whole population (slow with a million: console use only).
 	UFUNCTION(BlueprintCallable, Category = "Puffers|Life")
 	FName FindResident(const FString& IdOrName) const;
 
@@ -117,6 +139,32 @@ public:
 	const FPuffersLifeWorld& GetLifeWorld() const { return World; }
 	const FPuffersLifeSettings& GetSettings() const { return Settings; }
 
+	// ---- Talking ----
+	// Persona for a talk provider (ACE or written lines).
+	UFUNCTION(BlueprintCallable, Category = "Puffers|Life|Talk")
+	bool GetPersona(FName ResidentId, FPuffersResidentPersona& OutPersona);
+
+	// Say something to a resident. They stop, face the speaker and answer through OnResidentReplied.
+	// Returns the request id, or 0 if there's no such resident.
+	UFUNCTION(BlueprintCallable, Category = "Puffers|Life|Talk")
+	int32 TalkTo(FName ResidentId, const FString& PlayerLine, APawn* Speaker = nullptr);
+
+	// Which provider answers on this machine ("Scripted" when ACE isn't available).
+	UFUNCTION(BlueprintPure, Category = "Puffers|Life|Talk")
+	FName GetTalkProviderName() const;
+
+	const FPuffersTalkSettings& GetTalkSettings() const { return Talk; }
+
+	// Called by providers through UPuffersTalkProvider::Reply.
+	void HandleTalkReply(int32 RequestId, const FString& Text, bool bSpoken, FName Provider);
+
+	UPROPERTY(BlueprintAssignable, Category = "Puffers|Life|Talk")
+	FPuffersResidentReplied OnResidentReplied;
+
+	// Also print replies on screen (puffers.Life.Talk turns this on).
+	UPROPERTY(BlueprintReadWrite, Category = "Puffers|Life|Talk")
+	bool bShowTalkOnScreen = false;
+
 	// Walking route for a commute (cached).
 	const TArray<FVector>& GetRoute(FName From, FName To);
 
@@ -134,41 +182,82 @@ public:
 	FPuffersResidentActivityChanged OnActivityChanged;
 
 private:
+	// A resident in memory: near a player, followed, or recently looked up.
 	struct FResidentRuntime
 	{
+		FPuffersResident Resident;
+		int32 ArchetypeIndex = INDEX_NONE;
 		FPuffersLifePlan Plan;
 		int32 LastMomentIndex = INDEX_NONE;
 		TWeakObjectPtr<APawn> Body;
 		TWeakObjectPtr<APuffersLifeSpot> Spot;
-		int32 ArchetypeIndex = INDEX_NONE;
+		double LastUsed = 0.0;
+		float TalkUntil = 0.f; // real seconds; paused for a chat until then
 	};
 
 	bool LoadConfig(FString& OutError);
+	void LoadJobFiles();
 	void GatherWorld();
 	void AddDemoPlacesIfEmpty();
-	void EnsurePlan(int32 ResidentIndex);
+	void StartVisitorIndex();
+	void PollVisitorIndex();
+
+	// Resident number from an id (generated or authored), or INDEX_NONE.
+	int32 IndexOf(FName ResidentId) const;
+	// Brings a resident into memory (built from their number if needed). Null if the number is out of range.
+	FResidentRuntime* Touch(int32 Number);
+	FResidentRuntime* Find(int32 Number) { return Active.Find(Number); }
+	// Makes sure today's plan is built. Returns false if the per-update budget is spent (bForce ignores it).
+	bool EnsurePlan(FResidentRuntime& R, bool bForce = true);
+	void TrimCache();
+
+	void UpdateCandidates(const TArray<FVector>& Players);
 	void UpdateBodies();
 	void UpdateFollowHud();
-	APawn* SpawnBody(int32 ResidentIndex, const FVector& Location);
-	void DespawnBody(int32 ResidentIndex);
-	bool IsIndoorsNow(int32 ResidentIndex) const;
+	FVector WhereNow(FResidentRuntime& R, int32 MomentIndex);
+	APawn* SpawnBody(int32 Number, FResidentRuntime& R, const FVector& Location);
+	void DespawnBody(FResidentRuntime& R);
+	bool IsIndoorsNow(const FResidentRuntime& R) const;
 	TArray<FVector> PlayerLocations() const;
-	int32 IndexOf(FName ResidentId) const;
+	FString PlaceDisplayName(FName Id) const;
+	UPuffersTalkProvider* GetTalkProvider();
 
 	FPuffersLifeSettings Settings;
+	FPuffersTalkSettings Talk;
 	TArray<FPuffersLifeArchetype> Archetypes;
-	TArray<FPuffersResident> AuthoredResidents;
+	TMap<FName, int32> ArchetypeIndexById;
+	TArray<FPuffersResident> AuthoredResidents; // resident numbers Population .. Population + Num - 1
+	TMap<FName, int32> AuthoredIndexById;
 	TArray<FPuffersLifeBody> Bodies;
 	TArray<FString> FirstNames;
 	TArray<FString> LastNames;
 
 	FPuffersLifeWorld World;
-	TArray<FPuffersResident> Residents;
-	TArray<FResidentRuntime> Runtime;
-	TMap<FName, int32> ResidentIndexById;
+	FPuffersLifeCensus Census;
+	TMap<int32, FResidentRuntime> Active;
 	TMap<FString, TArray<FVector>> RouteCache;
 	TArray<TWeakObjectPtr<APuffersLifeSpot>> Spots;
 	TMap<TWeakObjectPtr<APuffersLifeSpot>, FName> SpotOwners;
+
+	// Who might be near a player: residents of nearby homes plus workers and regulars of nearby places.
+	// Walked a slice per update (Settings.CandidatesPerTick).
+	TArray<int32> Candidates;
+	uint32 CandidateKey = 0;
+	int32 CandidateCursor = 0;
+	int32 PlanBuildsLeft = 0;
+
+	TSharedPtr<FPuffersLifeVisitorIndex, ESPMode::ThreadSafe> Visitors;
+	TFuture<TSharedPtr<FPuffersLifeVisitorIndex, ESPMode::ThreadSafe>> VisitorTask;
+	int32 VisitorGeneration = 0;
+	int32 VisitorTaskGeneration = -1;
+	double VisitorStartedAt = 0.0;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UPuffersTalkProvider> TalkProvider;
+	UPROPERTY(Transient)
+	TObjectPtr<UPuffersScriptedTalkProvider> ScriptedTalk;
+	TMap<int32, FName> TalkRequests;
+	int32 NextTalkRequest = 1;
 
 	double TotalMinutes = 0.0;
 	float BodyTimer = 0.f;
