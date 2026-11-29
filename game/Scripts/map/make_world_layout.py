@@ -20,6 +20,7 @@ UGC=[('Cabin Woods lots',box(2.8,0.4,5.2,1.6)),('Hills Estates',box(11.2,1.2,14.
      ('Desert lots',box(2.0,4.6,5.4,7.6)),('Old Town lots',box(2.6,8.2,5.4,10.0)),('Ranch lots',box(0.3,7.8,1.6,10.6)),
      ('Southside Suburbs',box(5.0,11.6,7.0,14.6)),('Bayview Waterfront',box(15.1,2.0,16.6,4.0)),('Ocean Dr Waterfront',box(14.9,11.0,16.8,12.8)),
      ('Palm Key',box(17.8,8.8,21.4,11.2))]
+UGC += [(i['name'], i['shape'].buffer(-0.04)) for i in OCEAN_ISLANDS] + [('The Puff Keys', unary_union([k['shape'].buffer(-0.04) for k in PUFF_KEYS]))]
 ugc_all=unary_union([g for _,g in UGC]).intersection(land).difference(core)
 ugc_area=ugc_all.area
 
@@ -133,7 +134,7 @@ def catmull(points, n=12):
     return out
 
 areas, roads, labels = [], [], []
-land_outer = unary_union([main, harbor_island, palm_key])
+land_outer = unary_union([main, harbor_island, palm_key, ocean_islands])
 for i, p in enumerate(rings(land_outer)):
     areas.append(dict(id=f'land_{i}', kind='Land', pts=pts(p)))
 landish = land_outer
@@ -152,12 +153,31 @@ for name, cp, major in ROADS:
     roads.append(dict(id='plan_'+name.replace(' ', '_'), name=name, cls='Planned' if major else 'Planned',
                       flags=['Bridge'] if 'Bridge' in name else [], width=14 if major else 9,
                       pts=[v for x, y in sp for v in m(x, y)]))
+for i, b in enumerate(key_bridges()):
+    roads.append(dict(id=f'plan_PuffKeysBridge{i+1}', name=f'Puff Keys Bridge {i+1}', cls='Planned', flags=['Bridge'], width=9,
+                      pts=[v for x, y in b.coords for v in m(x, y)]))
+for isl in OCEAN_ISLANDS:
+    for a in isl['access']:
+        if a.startswith('Ferry:'):
+            px, py = ISLAND_PIERS[a.split(':', 1)[1]]
+            tx, ty = isl['town'] if isl.get('town') else (isl['shape'].centroid.x, isl['shape'].centroid.y)
+            roads.append(dict(id=f'plan_ferry_{isl["id"]}', name=f'{isl["name"]} Ferry', cls='Ferry', flags=[], width=4,
+                              pts=[v for x, y in [(px, py), (tx, ty)] for v in m(x, y)]))
 roads.append(dict(id='plan_ferry', name='Harbor Ferry', cls='Ferry', flags=[], width=4, pts=[v for x, y in FERRY for v in m(x, y)]))
 
 for x, y, k in COUNTY_LABELS:
     labels.append(dict(text=NAME[k], kind='County', x=x*1000, y=y*1000, style=k))
 for x, y, t in DISTRICTS:
     labels.append(dict(text=t, kind='District', x=x*1000, y=y*1000))
+for isl in OCEAN_ISLANDS:
+    c = isl['shape'].centroid
+    labels.append(dict(text=isl['name'], kind='District', x=round(c.x*1000, 1), y=round(c.y*1000, 1)))
+    labels.append(dict(text=isl['name'] + ' lots', kind='Place', x=round(c.x*1000, 1), y=round(c.y*1000 + 220, 1), icon='home', style=isl['county'],
+                       note=isl['notes'] + ' Buy a lot and build (online land market).'))
+_kc = unary_union([k['shape'] for k in PUFF_KEYS]).centroid
+labels.append(dict(text='The Puff Keys', kind='District', x=round(_kc.x*1000, 1), y=round(_kc.y*1000 - 450, 1)))
+labels.append(dict(text='Puff Keys lots', kind='Place', x=round(_kc.x*1000, 1), y=round(_kc.y*1000, 1), icon='home', style='coast',
+                   note='Nine little keys joined by bridges. Waterfront lots only (online land market).'))
 for x, y, t in WATER_LABELS:
     labels.append(dict(text=t, kind='Water', x=x*1000, y=y*1000))
 for p in L:

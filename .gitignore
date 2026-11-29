@@ -25,3 +25,6 @@ Thumbs.db
 *.swp
 .idea/
 .vscode/
+
+# Island heightmaps are generated: python3 game/Scripts/world/make_islands.py
+game/Scripts/world/islands/heightmaps/

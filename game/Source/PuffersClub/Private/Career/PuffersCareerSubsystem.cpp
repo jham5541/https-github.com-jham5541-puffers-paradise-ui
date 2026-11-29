@@ -3,6 +3,7 @@
 // PuffersCareerLaw.cpp, PuffersCareerEstate.cpp and PuffersCareerWorkforce.cpp.
 
 #include "Career/PuffersCareerSubsystem.h"
+#include "World/PuffersIslandRules.h"
 #include "Career/PuffersCareerRules.h"
 #include "Career/PuffersCountyLawRules.h"
 #include "Missions/PuffersMissionSubsystem.h"
@@ -196,6 +197,16 @@ int32 UPuffersCareerSubsystem::ReloadData()
 	Loaded += PuffersCareer::LoadObjectFile(TEXT("Data/Career/Insiders.json"), InsiderCatalog) ? 1 : 0;
 	Loaded += PuffersCareer::LoadObjectFile(TEXT("Data/Career/Housing.json"), HousingCatalog) ? 1 : 0;
 	Loaded += PuffersCareer::LoadObjectFile(TEXT("Data/Career/Hooks.json"), HookCatalog) ? 1 : 0;
+	{
+		// Island lots (Data/World/Islands) are plots too: same buy, build, fee, forced-sale and raid rules.
+		FPuffersIslandDataSet Islands;
+		FString IslandError;
+		if (FPuffersIslandRules::LoadFromContent(Islands, IslandError))
+		{
+			const int32 Added = FPuffersIslandRules::AppendPlotListings(Islands, HousingCatalog.Plots);
+			UE_LOG(LogPuffers, Log, TEXT("Career data: %d island lots added as plots"), Added);
+		}
+	}
 	UE_LOG(LogPuffers, Log, TEXT("Career data: %d of 5 files, %d archetypes, %d counties, %d insiders, %d hooks"),
 		Loaded, Config.Archetypes.Num(), LawCatalog.Counties.Num(), InsiderCatalog.Insiders.Num(), HookCatalog.Hooks.Num());
 	if (Save)

@@ -134,3 +134,24 @@ CREATE TABLE map_builds (
   updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX map_builds_seq ON map_builds (seq);
+
+-- Island land market: every buyable lot on the 5 ocean islands and the Puff Keys, on the shared 20 m grid.
+-- Seeded from game/Content/Data/World/Islands/IslandLots.json at startup (ON CONFLICT DO NOTHING keeps owners).
+-- One shared market for all online players; prices are Puff Cash (in-game money, never real money).
+CREATE TABLE IF NOT EXISTS land_lots (
+  lot_id          TEXT PRIMARY KEY,                 -- ISL_<IslandId>_<nnnn>, same as the game's plot id
+  island_id       TEXT NOT NULL,
+  cell_x          INTEGER NOT NULL,
+  cell_y          INTEGER NOT NULL,
+  width_cells     INTEGER NOT NULL CHECK (width_cells > 0),
+  height_cells    INTEGER NOT NULL CHECK (height_cells > 0),
+  lot_class       TEXT NOT NULL,
+  waterfront      BOOLEAN NOT NULL DEFAULT false,
+  town            BOOLEAN NOT NULL DEFAULT false,
+  list_price_cents BIGINT NOT NULL CHECK (list_price_cents > 0),
+  allowed_uses    JSONB NOT NULL DEFAULT '[]'::jsonb,
+  owner_character UUID REFERENCES characters(id),
+  purchased_at    TIMESTAMPTZ,
+  UNIQUE (cell_x, cell_y)
+);
+CREATE INDEX IF NOT EXISTS land_lots_island ON land_lots (island_id) WHERE owner_character IS NULL;
