@@ -1,0 +1,3 @@
+# Heightmaps and splat masks are made by Scripts/islands/make_islands.py (deterministic). PNGs would go through
+# Git LFS, so they're regenerated instead of committed. IslandLots.json stays in git.
+*.png

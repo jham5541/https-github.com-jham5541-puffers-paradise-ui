@@ -1,0 +1,2 @@
+# Preview images: python3 -I Scripts/islands/make_islands.py --preview
+*.png
