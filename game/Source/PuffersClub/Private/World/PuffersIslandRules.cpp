@@ -1,6 +1,5 @@
 #include "World/PuffersIslandRules.h"
 #include "Career/PuffersHousingTypes.h"
-#include "Map/PuffersMapData.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -43,6 +42,22 @@ namespace
 			}
 		}
 		return Out;
+	}
+
+	// Even-odd rule. Local so the island code doesn't need the world map module.
+	bool PointInRing(const FVector2D& P, const TArray<FVector2D>& Ring)
+	{
+		bool bInside = false;
+		for (int32 i = 0, j = Ring.Num() - 1; i < Ring.Num(); j = i++)
+		{
+			const FVector2D& A = Ring[i];
+			const FVector2D& B = Ring[j];
+			if ((A.Y > P.Y) != (B.Y > P.Y) && P.X < (B.X - A.X) * (P.Y - A.Y) / (B.Y - A.Y) + A.X)
+			{
+				bInside = !bInside;
+			}
+		}
+		return bInside;
 	}
 
 	FName CountyIdFromPlan(const FString& Plan)
@@ -294,7 +309,7 @@ int32 FPuffersIslandRules::FindIslandAt(const FPuffersIslandDataSet& Data, const
 		const TArray<FPuffersIslandPart>& Parts = Data.Islands[i].Parts;
 		for (int32 p = 0; p < Parts.Num(); ++p)
 		{
-			if (Parts[p].Bounds.IsInside(MapM) && PuffersMapGeo::PointInPolygon(MapM, Parts[p].Outline))
+			if (Parts[p].Bounds.IsInside(MapM) && PointInRing(MapM, Parts[p].Outline))
 			{
 				if (OutPart)
 				{
